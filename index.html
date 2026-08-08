@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="shortcut icon" type="image/x-icon" href="./favicon.ico" />
+  <meta name="keywords" content="中国古文物数字博物馆,国风VibeCoding,Three.js,文物3D" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <title>中国古文物数字博物馆</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    #loading-mark {
+      position: absolute;
+      inset: 0;
+      z-index: 2000;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(ellipse at 50% 30%, #2a1f18 0%, #0c0a09 70%);
+    }
+
+    #loading-mark .loading-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    #loading-mark .loading {
+      width: 240px;
+      text-align: center;
+    }
+
+    #loading-mark .loading img {
+      width: 100px;
+      height: 100px;
+      opacity: 0.85;
+    }
+
+    #loading-mark .loading-txt {
+      margin-top: 16px;
+      font-family: 'Noto Serif SC', serif;
+      font-size: 15px;
+      letter-spacing: 0.35em;
+      color: #c4a35a;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%,
+      100% {
+        opacity: 0.55;
+      }
+      50% {
+        opacity: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <div id="loading-mark">
+      <div class="loading-box">
+        <div class="loading">
+          <img src="./image/loading.svg" alt="" />
+          <div class="loading-txt">展厅启幕中</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+<script>
+  var _hmt = _hmt || [];
+  (function () {
+    var hm = document.createElement("script");
+    hm.src = "https://hm.baidu.com/hm.js?afa5dc1945086e0af9ab9fee4b4365c9";
+    var s = document.getElementsByTagName("script")[0];
+    s.parentNode.insertBefore(hm, s);
+  })();
+</script>
+
+</html>

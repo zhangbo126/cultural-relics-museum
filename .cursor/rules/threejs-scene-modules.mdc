@@ -1,0 +1,32 @@
+---
+description: Three.js 场景模块、dispose、与 Pinia sceneApi 协作约定
+globs: src/utils/renderScene.ts,src/utils/sceneModules/**/*.ts,src/utils/historyModules/**/*.ts,src/store/**/*.ts
+alwaysApply: false
+---
+
+# Three.js 场景模块规范
+
+## 架构
+
+- 场景宿主：`renderScene`（camera / renderer / scene / controls / loaders / rAF）
+- 功能模块：`src/utils/sceneModules/*Modules.ts` 默认导出 **class**（如 `TransformControlsModules`、`LightModules`）
+- 共享工具：`sceneModules/index.ts` 命名导出函数
+- 通过 `useSceneStore().sceneApi` 取场景实例与其它模块；跨模块用 `store.sceneApi.xxxModules`
+
+## 硬性要求
+
+- 传给 Three API 的对象先 `toRaw()`，避免 Vue Proxy
+- 纹理/材质/几何体释放走 `src/utils/utils.ts` 的 `disposeMaterial` / `disposeScene` / `disposeTextures`
+- 模块必须实现可调用的清理（`destroy` / `clear` / `dispose`），移除事件监听、helper、rAF
+- 用户可见错误用 `ElMessage`（中文）
+- 可撤销操作走 `historyModules` Command 模式（参考 `TransformCommand`）
+
+## 导入
+
+```ts
+import * as THREE from 'three';
+import { toRaw } from 'vue';
+import { useSceneStore } from '@/store/sceneEditStore';
+```
+
+addons：`three/addons/...`（本仓库现用 WebGLRenderer，非 WebGPU/TSL，除非任务明确要求）。
