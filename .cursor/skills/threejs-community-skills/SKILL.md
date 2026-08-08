@@ -8,7 +8,7 @@ description: >-
 
 # 主流 Three.js Agent Skills（GitHub / skills.sh）
 
-本仓库自用规范见 `threejs-scene-modules`。下列为社区热门包，可按需安装；**安装前确认与本项目 WebGL + Vue 模块架构兼容**（多数游戏/WebGPU skill 不直接替换 `renderScene`）。
+本仓库自用规范见 `threejs-scene-modules`（`MuseumScene` / `useMuseumHall`）。下列为社区热门包，可按需安装；**安装前确认与本项目 WebGL + Vue 展厅架构兼容**（多数游戏/WebGPU skill 不直接替换 `museumScene`）。
 
 ## 推荐优先级（按热度与通用性）
 
@@ -29,7 +29,7 @@ description: >-
 
 | 需求 | 建议 |
 |------|------|
-| 编辑器场景模块、dispose、Pinia | **只用** 本仓库 `threejs-scene-modules` |
+| 展厅场景、dispose、composable | **只用** 本仓库 `threejs-scene-modules` |
 | 自定义 GLSL / 后处理实验 | 可加 `threejs-shaders` 或 awesome-graphics |
 | 明确上 WebGPU + TSL | 加 `webgpu-threejs-tsl`（与当前 WebGL 主路径并行，勿混用同一 renderer） |
 | 独立小游戏 / jam | `threejs-game-skills` / `vibejam-starter-pack` |
@@ -47,4 +47,4 @@ description: >-
 1. 按上表确认目标 skill
 2. 运行对应 `npx skills add …`（需网络）
 3. 说明是否与现有 `WebGLRenderer` 冲突
-4. **不要**把游戏 skill 的目录结构强行套进本博物馆编辑器，除非用户要求
+4. **不要**把游戏 skill 的目录结构强行套进本博物馆展厅，除非用户要求

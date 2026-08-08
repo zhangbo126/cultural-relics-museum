@@ -2,7 +2,7 @@
 
 > **Guofeng VibeCoding · Bring relics to life**
 >
-> Project name: `ThreeFlow`　｜　Theme: 「Night Gallery · Vermilion & Gold」　｜　Stack: Vue 3 · Three.js · Vite
+> Project name: `cultural-relics-museum`　｜　Theme: 「Night Gallery · Vermilion & Gold」　｜　Stack: Vue 3 · Three.js · Vite
 
 A digital hall where you need neither a ticket nor a tip-toe glance through glass. Fifteen artifacts stand in a ring upon the “Circular Mound” (圜丘): the verdigris of bronze, the polychrome of Tang figurines, the warm glow of jade—rekindled in the browser. Walk the circuit, or lean in to a single hotspot on a carved motif.
 
@@ -29,8 +29,6 @@ Physical museums are bound by space and opening hours; a digital museum can turn
 | Content | Category nav; era / material / findspot; intro · story · knowledge points; detail hotspots |
 | Clients | `/pc` desktop three-column; `/m` mobile fullscreen; root path auto-routes by device |
 | Look & feel | Deep-brown night-gallery base, vermilion–gold accents, Song-style titles (Noto Serif SC / ZCOOL XiaoWei) |
-
-The repo still keeps the engineering name **ThreeFlow**, plus historical build snapshots such as `study/` and `preview.html`—like old blueprints in the storeroom: useful for reference, but no longer the public entrance.
 
 ---
 
@@ -65,7 +63,7 @@ The repo still keeps the engineering name **ThreeFlow**, plus historical build s
 | Layer | Choice |
 |------|------|
 | App | Vue 3.5 (`<script setup lang="ts">`) + Vue Router 5 + Pinia 4 |
-| Build | Vite 8 (dual HTML entries: `index` / `preview`), TypeScript, pnpm |
+| Build | Vite 8, TypeScript, pnpm |
 | 3D | Three.js r185, OrbitControls, CSS2DRenderer, @tweenjs/tween.js |
 | UI | Element Plus (global `size: 'small'`), Tailwind CSS v4, legacy SCSS |
 | Tooling | ESLint · Prettier · Stylelint · Husky · lint-staged · Commitlint |
@@ -155,14 +153,12 @@ Commit messages follow Conventional Commits (`feat` / `fix` / `docs` / …), enf
 ```text
 CulturalRelicsMuseum/
 ├── index.html                 # Museum main entry (“Hall opening…”)
-├── preview.html               # Legacy ThreeFlow preview shell (same main.ts)
 ├── public/
 │   ├── threeFile/glb/         # 15 artifact GLBs
 │   ├── hdr/                   # Environment maps
 │   ├── draco/ · basis/        # Decode / transcode assets
-│   └── image/                 # Loading & legacy demo images
+│   └── image/                 # Loading, etc.
 ├── docs/images/               # Docs screenshots
-├── study/                     # Old ThreeFlow build snapshot (not current source)
 └── src/
     ├── main.ts
     ├── router/                # /pc · /m device routing
@@ -175,13 +171,12 @@ CulturalRelicsMuseum/
     │   ├── museumScene.ts     # ★ Museum Three.js scene core
     │   ├── artifactHotspots.ts
     │   ├── device.ts          # PC / mobile detection
-    │   └── threeScene.ts      # Legacy editor host (not mounted by current routes)
+    │   └── utils.ts           # dispose helpers
     ├── views/
     │   ├── viewPage/          # PC hall
     │   └── viewPageMobile/    # Mobile hall
-    ├── store/                 # sceneApi → MuseumScene
     ├── components/Loading/    # v-zLoading, etc.
-    └── style/                 # Tailwind theme · reset · iconFont
+    └── style/                 # Tailwind theme · reset
 ```
 
 To understand what visitors see, follow:
@@ -257,20 +252,6 @@ The top-bar seal 「馆」 and the atrium seal 「古」 are two small cultural 
 
 ---
 
-## About ThreeFlow and `study/`
-
-| Item | Status |
-|------|------|
-| `package.json` name | Still `ThreeFlow` |
-| `preview.html` | Title still “ThreeFlow(3D场景编辑器)”; runtime shares the main entry |
-| `public/image/demo-*.png` | Legacy editor UI screenshots |
-| `study/` | Old editor build snapshot for comparison—**not** the current museum source tree |
-| `src/utils/threeScene.ts`, etc. | Editor-era types / host; current routes do not mount the scene editor UI |
-
-If you come from an earlier ThreeFlow scene-editor branch: camera-roaming list hover, left/right property panels, and similar features are **not** on this museum main path; notes and patches may live under `.cursor/`—when porting, trust the target branch’s real code.
-
----
-
 ## Scripts Cheat Sheet
 
 | Command | Purpose |
@@ -303,5 +284,5 @@ Artifacts do not walk onto the screen by themselves—code, light, and a little 
 ---
 
 <p align="center">
-  <sub>Chinese Ancient Artifacts Digital Museum · ThreeFlow · Bring relics to life</sub>
+  <sub>Chinese Ancient Artifacts Digital Museum · Bring relics to life</sub>
 </p>

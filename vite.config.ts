@@ -48,7 +48,6 @@ export default defineConfig((mode) => {
       rolldownOptions: {
         input: {
           index: resolve(rootDir, 'index.html'),
-          preview: resolve(rootDir, 'preview.html'),
         },
         output: {
           chunkFileNames: 'js/[name]-[hash].js',

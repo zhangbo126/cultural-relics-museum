@@ -1,32 +1,31 @@
 ---
-description: Three.js 场景模块、dispose、与 Pinia sceneApi 协作约定
-globs: src/utils/renderScene.ts,src/utils/sceneModules/**/*.ts,src/utils/historyModules/**/*.ts,src/store/**/*.ts
+description: 博物馆 Three 展厅（museumScene）dispose 与 composable 协作约定
+globs: src/utils/museumScene.ts,src/composables/useMuseumHall.ts,src/utils/artifactHotspots.ts,src/utils/utils.ts
 alwaysApply: false
 ---
 
-# Three.js 场景模块规范
+# 博物馆 Three 展厅规范
 
 ## 架构
 
-- 场景宿主：`renderScene`（camera / renderer / scene / controls / loaders / rAF）
-- 功能模块：`src/utils/sceneModules/*Modules.ts` 默认导出 **class**（如 `TransformControlsModules`、`LightModules`）
-- 共享工具：`sceneModules/index.ts` 命名导出函数
-- 通过 `useSceneStore().sceneApi` 取场景实例与其它模块；跨模块用 `store.sceneApi.xxxModules`
+- 场景宿主：`MuseumScene`（`src/utils/museumScene.ts`）— camera / renderer / scene / controls / loaders / rAF
+- 页面生命周期：`useMuseumHall`（PC / 移动共用），在 composable 内用 plain `let` 持有实例
+- 热点：`artifactHotspots.ts` + `museumHotspots.ts`
+- 资源释放：`src/utils/utils.ts` 的 `disposeMaterial` / `disposeScene` / `disposeTextures`
 
 ## 硬性要求
 
 - 传给 Three API 的对象先 `toRaw()`，避免 Vue Proxy
-- 纹理/材质/几何体释放走 `src/utils/utils.ts` 的 `disposeMaterial` / `disposeScene` / `disposeTextures`
-- 模块必须实现可调用的清理（`destroy` / `clear` / `dispose`），移除事件监听、helper、rAF
+- 卸载 / 路由离开时必须调用场景 `dispose`，移除事件监听与 rAF
 - 用户可见错误用 `ElMessage`（中文）
-- 可撤销操作走 `historyModules` Command 模式（参考 `TransformCommand`）
+- 改光、环陈半径、漫游位姿等集中在 `museumScene.ts`；文案与分类改 `museumArtifacts.ts`
 
 ## 导入
 
 ```ts
 import * as THREE from 'three';
 import { toRaw } from 'vue';
-import { useSceneStore } from '@/store/sceneEditStore';
+import MuseumScene from '@/utils/museumScene';
 ```
 
 addons：`three/addons/...`（本仓库现用 WebGLRenderer，非 WebGPU/TSL，除非任务明确要求）。

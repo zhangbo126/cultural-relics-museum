@@ -1,14 +1,8 @@
-import { nextTick } from 'vue';
-import type { ElTree, ElScrollbar } from 'element-plus';
-import type {
-  MaterialConfig,
-  MaterialWithUniforms,
-} from '@/types/rightPanelTypes';
 import * as THREE from 'three';
 
-
-
-
+type MaterialWithUniforms = THREE.Material & {
+  uniforms?: Record<string, { value?: { dispose?: () => void } }>;
+};
 
 /**
  * 释放材质资源
@@ -20,14 +14,12 @@ export const disposeMaterial = (
   if (!material) return;
 
   const disposeSingleMaterial = (mat: THREE.Material) => {
-    // 释放纹理
     Object.values(mat).forEach((value) => {
       if (value instanceof THREE.Texture) {
         value.dispose();
       }
     });
 
-    // 释放 uniforms
     const materialWithUniforms = mat as MaterialWithUniforms;
     if (materialWithUniforms.uniforms) {
       Object.values(materialWithUniforms.uniforms).forEach((uniform) => {
@@ -36,22 +28,18 @@ export const disposeMaterial = (
         }
       });
     }
-    // 释放材质本身
     mat.dispose();
   };
 
   if (material instanceof THREE.Mesh && material.material) {
-    // 处理网格对象的材质
     if (Array.isArray(material.material)) {
       material.material.forEach(disposeSingleMaterial);
     } else {
       disposeSingleMaterial(material.material);
     }
   } else if (material instanceof THREE.Material) {
-    // 直接处理材质对象
     disposeSingleMaterial(material);
   } else if (Array.isArray(material)) {
-    // 处理材质数组
     material.forEach(disposeSingleMaterial);
   }
 };
@@ -95,7 +83,7 @@ export const disposeScene = (scene: THREE.Scene | null | undefined) => {
 };
 
 /**
- *  释放贴图资源
+ * 释放贴图资源
  * @param material -
  */
 export const disposeTextures = (material: THREE.Material) => {
@@ -105,4 +93,3 @@ export const disposeTextures = (material: THREE.Material) => {
     }
   });
 };
-

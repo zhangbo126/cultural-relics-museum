@@ -1,7 +1,7 @@
 ---
 name: vue-tailwind-ui
 description: >-
-  Implements Vue SFC UI with Tailwind CSS v4 in this museum/ThreeFlow project.
+  Implements Vue SFC UI with Tailwind CSS v4 in this cultural relics museum project.
   Use when creating or restyling views/components, converting SCSS to Tailwind,
   or working on Loading, panels, layouts, or page chrome.
 ---
@@ -61,6 +61,6 @@ description: >-
 
 ## SCSS 仍可用的边界
 
-- `src/style/` 全局 reset / iconFont
+- `src/style/` 全局 reset
 - 复杂 `@keyframes`（可放全局或极少量 scoped）
 - Element Plus 主题/深度选择器覆盖

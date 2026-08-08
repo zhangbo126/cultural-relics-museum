@@ -2,7 +2,7 @@
 
 > **国风 VibeCoding · 让文物活起来**
 >
-> 工程名：`ThreeFlow`　｜　主题：「夜馆 · 朱金」　｜　技术栈：Vue 3 · Three.js · Vite
+> 工程名：`cultural-relics-museum`　｜　主题：「夜馆 · 朱金」　｜　技术栈：Vue 3 · Three.js · Vite
 
 一座不必买票、也不必踮脚隔着玻璃凝视的数字展厅。十五件藏品环陈于「圜丘」之上，青铜的锈绿、唐俑的彩绘、玉佩的温润，在浏览器里被重新点亮——你可以绕场漫游，也可以凑近看纹饰上的一枚热点。
 
@@ -29,8 +29,6 @@
 | 内容 | 分类导航、年代 / 材质 / 出土地、简介 · 故事 · 知识点、细节热点 |
 | 端形态 | `/pc` 桌面三栏；`/m` 移动全屏；根路径按设备自动分流 |
 | 视觉气质 | 深褐夜馆底、朱金点缀、宋体感标题（Noto Serif SC / 站酷小薇） |
-
-仓库仍保留工程名 **ThreeFlow**，以及历史构建快照 `study/`、`preview.html` 等编辑器时代痕迹——它们像展厅库房里的旧图纸：可对照，但不再是当前观众入口。
 
 ---
 
@@ -65,7 +63,7 @@
 | 层级 | 选型 |
 |------|------|
 | 框架 | Vue 3.5（`<script setup lang="ts">`）+ Vue Router 5 + Pinia 4 |
-| 构建 | Vite 8（双 HTML 入口：`index` / `preview`）、TypeScript、pnpm |
+| 构建 | Vite 8、TypeScript、pnpm |
 | 3D | Three.js r185、OrbitControls、CSS2DRenderer、@tweenjs/tween.js |
 | UI | Element Plus（全局 `size: 'small'`）、Tailwind CSS v4、遗留 SCSS |
 | 工程化 | ESLint · Prettier · Stylelint · Husky · lint-staged · Commitlint |
@@ -155,14 +153,12 @@ pnpm lint:stylelint
 ```text
 CulturalRelicsMuseum/
 ├── index.html                 # 博物馆主入口（展厅启幕中）
-├── preview.html               # 历史 ThreeFlow 预览壳（同挂 main.ts）
 ├── public/
 │   ├── threeFile/glb/         # 15 件展品 GLB
 │   ├── hdr/                   # 环境贴图
 │   ├── draco/ · basis/        # 解码 / 转码资源
-│   └── image/                 # loading、历史 demo 图等
+│   └── image/                 # loading 等
 ├── docs/images/               # 文档用界面图
-├── study/                     # 旧版 ThreeFlow 构建快照（非当前源码）
 └── src/
     ├── main.ts
     ├── router/                # /pc · /m 设备分流
@@ -175,13 +171,12 @@ CulturalRelicsMuseum/
     │   ├── museumScene.ts     # ★ 博物馆 Three 场景核心
     │   ├── artifactHotspots.ts
     │   ├── device.ts          # PC / 移动识别
-    │   └── threeScene.ts      # 遗留编辑器宿主（当前路由未挂载）
+    │   └── utils.ts           # dispose 等资源释放
     ├── views/
     │   ├── viewPage/          # PC 展厅
     │   └── viewPageMobile/    # 移动展厅
-    ├── store/                 # sceneApi → MuseumScene
     ├── components/Loading/    # v-zLoading 等
-    └── style/                 # Tailwind 主题 · reset · iconFont
+    └── style/                 # Tailwind 主题 · reset
 ```
 
 若你只想读懂「观众看到的那一层」，建议按这条线走：
@@ -257,20 +252,6 @@ CulturalRelicsMuseum/
 
 ---
 
-## 关于 ThreeFlow 与 `study/`
-
-| 条目 | 现状 |
-|------|------|
-| `package.json` name | 仍为 `ThreeFlow` |
-| `preview.html` | 标题仍为「ThreeFlow(3D场景编辑器)」，运行时与主站同入口 |
-| `public/image/demo-*.png` | 历史编辑器界面截图 |
-| `study/` | 旧编辑器构建产物快照，便于对照，**不是**当前博物馆源码树 |
-| `src/utils/threeScene.ts` 等 | 编辑器时代遗留类型 / 宿主，当前路由未挂载场景编辑 UI |
-
-若你从更早的 ThreeFlow 场景编辑器分支而来：相机漫游列表 hover、左右属性面板等能力**不在**本博物馆主路径中；相关约定与 patch 可能留在 `.cursor/` 工作区备忘里，移植时请以目标分支实码为准。
-
----
-
 ## 脚本速查
 
 | 命令 | 作用 |
@@ -303,5 +284,5 @@ CulturalRelicsMuseum/
 ---
 
 <p align="center">
-  <sub>中国古文物数字博物馆 · ThreeFlow · 让文物活起来</sub>
+  <sub>中国古文物数字博物馆 · 让文物活起来</sub>
 </p>
