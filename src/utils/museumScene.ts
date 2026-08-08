@@ -43,7 +43,7 @@ export interface MuseumSceneInitOptions {
 
 const HDR_PATH = 'hdr/view-hdr-1.hdr';
 /** 模型底部相对展台台面的悬空高度 */
-const MODEL_FLOAT_Y = 0.32;
+const MODEL_FLOAT_Y = 0.36;
 const DEFAULT_DISPLAY_HEIGHT = 0.9;
 /** 选中模型自动旋转角速度（弧度/帧，约 60fps） */
 const MODEL_AUTO_ROTATE_SPEED = 0.012;
@@ -55,12 +55,347 @@ const PICK_MOVE_THROTTLE_MS = 40;
 const ROOM = { width: 22, depth: 16, height: 5.2 };
 const GOLD = 0xc4a35a;
 const CINNABAR = 0xb83b2e;
-/** 展陈椭圆半径（略收紧，与中庭咬合） */
-const LAYOUT_RX = 6.4;
-const LAYOUT_RZ = 4.5;
+/** 展陈椭圆半径（外扩以拉开文物间距，仍留墙距） */
+const LAYOUT_RX = 8.2;
+const LAYOUT_RZ = 5.8;
 /** 椭圆引导轨（略小于展位） */
-const GUIDE_RX = 5.55;
-const GUIDE_RZ = 3.9;
+const GUIDE_RX = 7.15;
+const GUIDE_RZ = 5.05;
+/** 墙裙高度（漆面分区） */
+const DADO_H = 1.18;
+/** 天花洗墙光带高度 */
+const COVE_Y = ROOM.height - 0.08;
+
+/** 程序化 Canvas 贴图 */
+function createCanvasTexture(
+  size: number,
+  paint: (ctx: CanvasRenderingContext2D, size: number) => void,
+  repeatX = 1,
+  repeatY = 1
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) paint(ctx, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  return tex;
+}
+
+/** 深色石材地面：微噪 + 暖金椭圆暗纹 */
+function createFloorTexture(size: number): THREE.CanvasTexture {
+  return createCanvasTexture(size, (ctx, s) => {
+    const g = ctx.createRadialGradient(
+      s * 0.5,
+      s * 0.5,
+      s * 0.05,
+      s * 0.5,
+      s * 0.5,
+      s * 0.72
+    );
+    g.addColorStop(0, '#241c14');
+    g.addColorStop(0.45, '#1a1510');
+    g.addColorStop(1, '#120e0b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+
+    // 细石噪点
+    for (let i = 0; i < s * 18; i++) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const a = 0.02 + Math.random() * 0.05;
+      ctx.fillStyle =
+        Math.random() > 0.5
+          ? `rgba(196,163,90,${a})`
+          : `rgba(0,0,0,${a * 1.4})`;
+      ctx.fillRect(x, y, 1 + Math.random() * 1.5, 1 + Math.random() * 1.5);
+    }
+
+    // 椭圆暗纹（与圜丘/展位呼应，极弱）
+    ctx.save();
+    ctx.translate(s * 0.5, s * 0.5);
+    ctx.scale(1, GUIDE_RZ / GUIDE_RX);
+    for (let r = 0.22; r <= 0.78; r += 0.14) {
+      ctx.beginPath();
+      ctx.arc(0, 0, s * r * 0.5, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(196,163,90,${0.04 + (0.78 - r) * 0.03})`;
+      ctx.lineWidth = s * 0.003;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 极弱木纹走向，打破纯平
+    ctx.strokeStyle = 'rgba(80,64,48,0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 28; i++) {
+      const y = (i / 28) * s + (Math.random() - 0.5) * 6;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x < s; x += 24) {
+        ctx.lineTo(x, y + Math.sin(x * 0.04 + i) * 3);
+      }
+      ctx.stroke();
+    }
+  });
+}
+
+/** 上部墙面：暖灰石膏 + 纵向微影 */
+function createUpperWallTexture(size: number): THREE.CanvasTexture {
+  return createCanvasTexture(size, (ctx, s) => {
+    const g = ctx.createLinearGradient(0, 0, 0, s);
+    g.addColorStop(0, '#1a1612');
+    g.addColorStop(0.35, '#2a241c');
+    g.addColorStop(1, '#262018');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+
+    for (let i = 0; i < s * 12; i++) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      ctx.fillStyle = `rgba(232,220,200,${0.015 + Math.random() * 0.03})`;
+      ctx.fillRect(x, y, 1.2, 1.2);
+    }
+
+    // 极淡竖向裱糊感
+    for (let x = 0; x < s; x += 18) {
+      ctx.fillStyle = `rgba(0,0,0,${0.02 + (x % 36 === 0 ? 0.02 : 0)})`;
+      ctx.fillRect(x, 0, 1, s);
+    }
+  }, 3, 1);
+}
+
+/** 墙面题匾文案（经典句意，适配夜馆朱金） */
+const WALL_INSCRIPTIONS: Array<{
+  text: string;
+  source: string;
+  vertical: boolean;
+  wall: 'north' | 'south' | 'west' | 'east';
+  /** 墙面局部 X（墙中心为 0） */
+  localX: number;
+  /** 匾额中心高度 */
+  y: number;
+  width: number;
+  height: number;
+}> = [
+  {
+    text: '鉴古知今',
+    source: '以古为镜·可知兴替',
+    vertical: false,
+    wall: 'north',
+    localX: 0,
+    y: 2.85,
+    width: 3.6,
+    height: 1.15,
+  },
+  {
+    text: '格物致知',
+    source: '礼记·大学',
+    vertical: false,
+    wall: 'north',
+    localX: -6.2,
+    y: 2.7,
+    width: 2.4,
+    height: 0.9,
+  },
+  {
+    text: '器以藏礼',
+    source: '左传·成公二年',
+    vertical: false,
+    wall: 'north',
+    localX: 6.2,
+    y: 2.7,
+    width: 2.4,
+    height: 0.9,
+  },
+  {
+    text: '博物君子',
+    source: '通古今之变',
+    vertical: false,
+    wall: 'south',
+    localX: 0,
+    y: 2.85,
+    width: 3.4,
+    height: 1.1,
+  },
+  {
+    text: '观物取象',
+    source: '周易·系辞',
+    vertical: true,
+    wall: 'west',
+    localX: -2.8,
+    y: 2.75,
+    width: 0.72,
+    height: 2.35,
+  },
+  {
+    text: '温故知新',
+    source: '论语·为政',
+    vertical: true,
+    wall: 'west',
+    localX: 2.8,
+    y: 2.75,
+    width: 0.72,
+    height: 2.35,
+  },
+  {
+    text: '切磋琢磨',
+    source: '诗经·卫风',
+    vertical: true,
+    wall: 'east',
+    localX: -2.8,
+    y: 2.75,
+    width: 0.72,
+    height: 2.35,
+  },
+  {
+    text: '止于至善',
+    source: '礼记·大学',
+    vertical: true,
+    wall: 'east',
+    localX: 2.8,
+    y: 2.75,
+    width: 0.72,
+    height: 2.35,
+  },
+];
+
+/** 题匾贴图：漆底金文 / 竖匾 */
+function createInscriptionTexture(
+  text: string,
+  source: string,
+  vertical: boolean,
+  pixelW: number,
+  pixelH: number
+): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = pixelW;
+  canvas.height = pixelH;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // 漆面宣纸底
+    const g = ctx.createLinearGradient(0, 0, pixelW, pixelH);
+    g.addColorStop(0, '#1c1610');
+    g.addColorStop(0.5, '#14100c');
+    g.addColorStop(1, '#1a140e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, pixelW, pixelH);
+
+    // 细密纸纹
+    for (let i = 0; i < (pixelW * pixelH) / 80; i++) {
+      const x = Math.random() * pixelW;
+      const y = Math.random() * pixelH;
+      ctx.fillStyle = `rgba(232,220,200,${0.02 + Math.random() * 0.03})`;
+      ctx.fillRect(x, y, 1, 1);
+    }
+
+    // 双线金框
+    const m = Math.max(10, Math.floor(Math.min(pixelW, pixelH) * 0.045));
+    ctx.strokeStyle = '#c4a35a';
+    ctx.lineWidth = Math.max(3, m * 0.35);
+    ctx.strokeRect(m, m, pixelW - m * 2, pixelH - m * 2);
+    ctx.strokeStyle = '#8a7340';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(m + 8, m + 8, pixelW - (m + 8) * 2, pixelH - (m + 8) * 2);
+
+    // 角部朱砂点缀
+    const sealR = Math.min(pixelW, pixelH) * 0.045;
+    ctx.fillStyle = '#b83b2e';
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(pixelW - m - 18 - sealR, pixelH - m - 18 - sealR, sealR, sealR);
+    ctx.globalAlpha = 1;
+
+    const fontStack = '"ZCOOL XiaoWei", "Noto Serif SC", "Songti SC", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e8dcc8';
+
+    if (vertical) {
+      const chars = [...text];
+      const top = m + 28;
+      const bottom = pixelH - m - 48;
+      const span = bottom - top;
+      const fontSize = Math.min(
+        pixelW * 0.42,
+        span / Math.max(chars.length, 1) * 0.85
+      );
+      ctx.font = `bold ${fontSize}px ${fontStack}`;
+      chars.forEach((ch, i) => {
+        const y =
+          top +
+          (span * (i + 0.5)) / chars.length +
+          (chars.length === 1 ? 0 : 0);
+        // 金晕描边
+        ctx.strokeStyle = 'rgba(196,163,90,0.35)';
+        ctx.lineWidth = 2;
+        ctx.strokeText(ch, pixelW / 2, y);
+        ctx.fillStyle = '#f0e6d0';
+        ctx.fillText(ch, pixelW / 2, y);
+      });
+      ctx.fillStyle = '#a89880';
+      ctx.font = `${Math.max(14, pixelW * 0.11)}px ${fontStack}`;
+      // 出处横排于底部
+      ctx.fillText(source, pixelW / 2, pixelH - m - 22);
+    } else {
+      const fontSize = Math.min(pixelH * 0.38, (pixelW / text.length) * 0.85);
+      ctx.font = `bold ${fontSize}px ${fontStack}`;
+      ctx.strokeStyle = 'rgba(196,163,90,0.4)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeText(text, pixelW / 2, pixelH * 0.46);
+      ctx.fillStyle = '#f0e6d0';
+      ctx.fillText(text, pixelW / 2, pixelH * 0.46);
+
+      ctx.fillStyle = '#a89880';
+      ctx.font = `${Math.max(16, pixelH * 0.12)}px ${fontStack}`;
+      ctx.fillText(source, pixelW / 2, pixelH * 0.78);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  return tex;
+}
+
+/** 墙裙漆面：深褐朱韵 */
+function createDadoTexture(size: number): THREE.CanvasTexture {
+  return createCanvasTexture(size, (ctx, s) => {
+    const g = ctx.createLinearGradient(0, 0, 0, s);
+    g.addColorStop(0, '#1c1612');
+    g.addColorStop(0.5, '#14100d');
+    g.addColorStop(1, '#0f0c0a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+
+    for (let i = 0; i < s * 10; i++) {
+      const x = Math.random() * s;
+      const y = Math.random() * s;
+      const cinnabar = Math.random() > 0.92;
+      ctx.fillStyle = cinnabar
+        ? `rgba(184,59,46,${0.03 + Math.random() * 0.04})`
+        : `rgba(196,163,90,${0.02 + Math.random() * 0.03})`;
+      ctx.fillRect(x, y, 1 + Math.random(), 1 + Math.random());
+    }
+
+    // 横向髹漆笔触
+    ctx.strokeStyle = 'rgba(40,30,22,0.15)';
+    for (let i = 0; i < 20; i++) {
+      const y = (i / 20) * s;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      for (let x = 0; x < s; x += 20) {
+        ctx.lineTo(x, y + Math.sin(x * 0.05 + i) * 1.5);
+      }
+      ctx.stroke();
+    }
+  }, 4, 1);
+}
 
 interface PedestalAssets {
   baseGeo: THREE.CylinderGeometry;
@@ -145,6 +480,8 @@ class MuseumScene {
   private courtSeal: THREE.Group | null = null;
   private courtGlowMat: THREE.MeshBasicMaterial | null = null;
   private courtLight: THREE.PointLight | null = null;
+  /** 天花洗墙光带（呼吸动画） */
+  private coveMats: THREE.MeshStandardMaterial[] = [];
   private tweenGroup = new Group();
   private envTexture: THREE.DataTexture | null = null;
   private gltfLoader: GLTFLoader | null = null;
@@ -237,29 +574,29 @@ class MuseumScene {
 
   private initPedestalAssets(): void {
     this.pedestalAssets = {
-      baseGeo: new THREE.CylinderGeometry(0.55, 0.65, 0.16, 32),
-      plateGeo: new THREE.CylinderGeometry(0.42, 0.42, 0.05, 32),
-      ringGeo: new THREE.TorusGeometry(0.5, 0.025, 12, 48),
-      glowDiscGeo: new THREE.CircleGeometry(0.75, 40),
+      baseGeo: new THREE.CylinderGeometry(0.58, 0.7, 0.2, 40),
+      plateGeo: new THREE.CylinderGeometry(0.44, 0.44, 0.045, 40),
+      ringGeo: new THREE.TorusGeometry(0.52, 0.022, 12, 56),
+      glowDiscGeo: new THREE.CircleGeometry(0.82, 48),
       hitProxyGeo: new THREE.CylinderGeometry(0.7, 0.75, 2.4, 16),
       baseMat: new THREE.MeshStandardMaterial({
-        color: 0x2a241c,
-        metalness: 0.35,
-        roughness: 0.55,
+        color: 0x2e261c,
+        metalness: 0.42,
+        roughness: 0.48,
       }),
       plateMat: new THREE.MeshStandardMaterial({
-        color: 0x1a1612,
-        metalness: 0.25,
-        roughness: 0.4,
+        color: 0x1c1814,
+        metalness: 0.35,
+        roughness: 0.32,
       }),
       ringMat: new THREE.MeshStandardMaterial({
         color: GOLD,
-        metalness: 0.85,
-        roughness: 0.28,
+        metalness: 0.88,
+        roughness: 0.24,
         emissive: 0x5a4418,
-        emissiveIntensity: 0.55,
+        emissiveIntensity: 0.62,
         transparent: true,
-        opacity: 0.95,
+        opacity: 0.96,
       }),
       hitProxyMat: new THREE.MeshBasicMaterial({ visible: false }),
     };
@@ -290,7 +627,7 @@ class MuseumScene {
     const { offsetWidth, offsetHeight } = this.container;
     this.renderer.setSize(offsetWidth, offsetHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.78;
+    this.renderer.toneMappingExposure = 0.84;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
@@ -298,9 +635,9 @@ class MuseumScene {
 
   private initScene(): void {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0c0a09);
-    this.scene.fog = new THREE.Fog(0x0c0a09, 16, 42);
-    this.scene.environmentIntensity = 0.85;
+    this.scene.background = new THREE.Color(0x0b0908);
+    this.scene.fog = new THREE.Fog(0x0b0908, 18, 46);
+    this.scene.environmentIntensity = 0.92;
     this.hallGroup = new THREE.Group();
     this.scene.add(this.hallGroup);
   }
@@ -318,15 +655,19 @@ class MuseumScene {
     }
   }
 
-  /** 展厅房间：地面、墙面、顶梁 */
+  /** 展厅房间：分层墙面、金线线脚、洗墙光带与柱饰 */
   private initHall(): void {
     if (!this.hallGroup) return;
     const { width, depth, height } = ROOM;
+    const texSize = this.isMobile ? 256 : 512;
 
+    const floorTex = createFloorTexture(texSize);
+    floorTex.repeat.set(2.2, 1.6);
     const floorMat = new THREE.MeshStandardMaterial({
-      color: 0x1c1712,
-      roughness: 0.88,
-      metalness: 0.08,
+      map: floorTex,
+      color: 0xffffff,
+      roughness: 0.78,
+      metalness: 0.12,
     });
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(width, depth),
@@ -336,46 +677,87 @@ class MuseumScene {
     floor.receiveShadow = true;
     this.hallGroup.add(floor);
 
+    // 地面外圈细金线（展陈区边界暗示）
+    const floorInlay = new THREE.Mesh(
+      new THREE.RingGeometry(0.965, 1.0, 96),
+      new THREE.MeshStandardMaterial({
+        color: GOLD,
+        emissive: 0x3a2e14,
+        emissiveIntensity: 0.22,
+        metalness: 0.7,
+        roughness: 0.4,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+      })
+    );
+    floorInlay.rotation.x = -Math.PI / 2;
+    floorInlay.position.y = 0.006;
+    floorInlay.scale.set(LAYOUT_RX + 0.55, LAYOUT_RZ + 0.45, 1);
+    this.hallGroup.add(floorInlay);
+
     this.buildCenterCourt();
 
-    const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x221c16,
-      roughness: 0.92,
-      metalness: 0.06,
+    const upperTex = createUpperWallTexture(texSize);
+    const dadoTex = createDadoTexture(texSize);
+    const upperMat = new THREE.MeshStandardMaterial({
+      map: upperTex,
+      color: 0xffffff,
+      roughness: 0.9,
+      metalness: 0.04,
     });
-    const wallH = height;
-    const walls: Array<[number, number, number, number, number]> = [
-      [0, wallH / 2, -depth / 2, width, wallH],
-      [0, wallH / 2, depth / 2, width, wallH],
+    const dadoMat = new THREE.MeshStandardMaterial({
+      map: dadoTex,
+      color: 0xffffff,
+      roughness: 0.72,
+      metalness: 0.1,
+    });
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: GOLD,
+      metalness: 0.82,
+      roughness: 0.32,
+      emissive: 0x3a2e14,
+      emissiveIntensity: 0.28,
+    });
+    const coveMat = new THREE.MeshStandardMaterial({
+      color: 0xf0e0b8,
+      emissive: GOLD,
+      emissiveIntensity: 0.85,
+      metalness: 0.15,
+      roughness: 0.45,
+      transparent: true,
+      opacity: 0.92,
+    });
+    this.coveMats = [coveMat];
+
+    const wallFaces: Array<{
+      w: number;
+      x: number;
+      z: number;
+      rotY: number;
+    }> = [
+      { w: width, x: 0, z: -depth / 2, rotY: 0 },
+      { w: width, x: 0, z: depth / 2, rotY: Math.PI },
+      { w: depth, x: -width / 2, z: 0, rotY: Math.PI / 2 },
+      { w: depth, x: width / 2, z: 0, rotY: -Math.PI / 2 },
     ];
-    walls.forEach(([x, y, z, w, h], i) => {
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
-      wall.position.set(x, y, z);
-      if (i === 1) wall.rotation.y = Math.PI;
-      wall.receiveShadow = true;
-      this.hallGroup!.add(wall);
+    wallFaces.forEach((face) => {
+      this.addWallFace(face.w, face.x, face.z, face.rotY, {
+        upperMat,
+        dadoMat,
+        trimMat,
+        coveMat,
+        height,
+      });
     });
-
-    const sideWallGeo = new THREE.PlaneGeometry(depth, wallH);
-    const west = new THREE.Mesh(sideWallGeo, wallMat);
-    west.position.set(-width / 2, wallH / 2, 0);
-    west.rotation.y = Math.PI / 2;
-    west.receiveShadow = true;
-    this.hallGroup.add(west);
-
-    const east = new THREE.Mesh(sideWallGeo.clone(), wallMat);
-    east.position.set(width / 2, wallH / 2, 0);
-    east.rotation.y = -Math.PI / 2;
-    east.receiveShadow = true;
-    this.hallGroup.add(east);
 
     // 顶面仅渲染朝下一面：室内仰视仍有天花，俯视可穿透查看展厅
     const ceiling = new THREE.Mesh(
-      new THREE.PlaneGeometry(width - 0.4, depth - 0.4),
+      new THREE.PlaneGeometry(width - 0.35, depth - 0.35),
       new THREE.MeshStandardMaterial({
-        color: 0x0a0908,
-        roughness: 1,
-        metalness: 0,
+        color: 0x0c0a08,
+        roughness: 0.95,
+        metalness: 0.02,
         side: THREE.FrontSide,
       })
     );
@@ -384,23 +766,291 @@ class MuseumScene {
     ceiling.name = 'hallCeiling';
     this.hallGroup.add(ceiling);
 
-    const pillarGeo = new THREE.CylinderGeometry(0.22, 0.28, height, 12);
-    const pillarMat = new THREE.MeshStandardMaterial({
-      color: 0x2a241c,
-      metalness: 0.35,
-      roughness: 0.55,
+    // 天花内凹金框（俯视时仍可见层次）
+    this.addCeilingFrame(width - 0.9, depth - 0.9, height - 0.02, trimMat);
+    this.buildCornerPillars(height, trimMat);
+    this.buildWallInscriptions(trimMat);
+  }
+
+  /** 四面墙题匾：经典文句金框匾额 */
+  private buildWallInscriptions(trimMat: THREE.MeshStandardMaterial): void {
+    if (!this.hallGroup) return;
+    const { width, depth } = ROOM;
+    const wallPose: Record<
+      'north' | 'south' | 'west' | 'east',
+      { x: number; z: number; rotY: number }
+    > = {
+      north: { x: 0, z: -depth / 2, rotY: 0 },
+      south: { x: 0, z: depth / 2, rotY: Math.PI },
+      west: { x: -width / 2, z: 0, rotY: Math.PI / 2 },
+      east: { x: width / 2, z: 0, rotY: -Math.PI / 2 },
+    };
+
+    // 手机端保留南北主匾 + 东西各一竖匾
+    const list = this.isMobile
+      ? WALL_INSCRIPTIONS.filter(
+          (item) =>
+            item.localX === 0 ||
+            (item.wall === 'west' && item.localX < 0) ||
+            (item.wall === 'east' && item.localX < 0)
+        )
+      : WALL_INSCRIPTIONS;
+
+    list.forEach((item) => {
+      const pose = wallPose[item.wall];
+      const group = new THREE.Group();
+      group.position.set(pose.x, 0, pose.z);
+      group.rotation.y = pose.rotY;
+      group.name = `inscription-${item.text}`;
+
+      const px = this.isMobile ? 512 : 1024;
+      const py = item.vertical
+        ? this.isMobile
+          ? 768
+          : 1280
+        : this.isMobile
+          ? 320
+          : 512;
+      const tex = createInscriptionTexture(
+        item.text,
+        item.source,
+        item.vertical,
+        item.vertical ? Math.floor(px * 0.45) : px,
+        item.vertical ? py : Math.floor(py * 0.7)
+      );
+
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        color: 0xffffff,
+        roughness: 0.62,
+        metalness: 0.08,
+        emissive: 0x1a140c,
+        emissiveIntensity: 0.22,
+      });
+
+      // 背板略厚，呈匾额浮雕感
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(item.width, item.height, 0.04),
+        new THREE.MeshStandardMaterial({
+          color: 0x12100c,
+          roughness: 0.8,
+          metalness: 0.1,
+        })
+      );
+      board.position.set(item.localX, item.y, 0.045);
+      board.castShadow = !this.isMobile;
+      board.receiveShadow = true;
+      group.add(board);
+
+      const face = new THREE.Mesh(
+        new THREE.PlaneGeometry(item.width - 0.06, item.height - 0.06),
+        faceMat
+      );
+      face.position.set(item.localX, item.y, 0.068);
+      group.add(face);
+
+      // 金框外缘
+      const frameT = 0.035;
+      const fw = item.width + 0.04;
+      const fh = item.height + 0.04;
+      const frameParts: Array<[number, number, number, number, number]> = [
+        [fw, frameT, 0.02, 0, fh / 2 - frameT / 2],
+        [fw, frameT, 0.02, 0, -fh / 2 + frameT / 2],
+        [frameT, fh, 0.02, -fw / 2 + frameT / 2, 0],
+        [frameT, fh, 0.02, fw / 2 - frameT / 2, 0],
+      ];
+      frameParts.forEach(([bx, by, bz, ox, oy]) => {
+        const bar = new THREE.Mesh(
+          new THREE.BoxGeometry(bx, by, bz),
+          trimMat
+        );
+        bar.position.set(item.localX + ox, item.y + oy, 0.055);
+        group.add(bar);
+      });
+
+      this.hallGroup!.add(group);
     });
-    const corners: Array<[number, number]> = [
-      [-width / 2 + 0.6, -depth / 2 + 0.6],
-      [width / 2 - 0.6, -depth / 2 + 0.6],
-      [-width / 2 + 0.6, depth / 2 - 0.6],
-      [width / 2 - 0.6, depth / 2 - 0.6],
+  }
+
+  /** 单面墙：墙裙 + 上部石膏 + 踢脚/腰线/檐口金线 + 洗墙光带 */
+  private addWallFace(
+    wallWidth: number,
+    x: number,
+    z: number,
+    rotY: number,
+    mats: {
+      upperMat: THREE.MeshStandardMaterial;
+      dadoMat: THREE.MeshStandardMaterial;
+      trimMat: THREE.MeshStandardMaterial;
+      coveMat: THREE.MeshStandardMaterial;
+      height: number;
+    }
+  ): void {
+    if (!this.hallGroup) return;
+    const group = new THREE.Group();
+    group.position.set(x, 0, z);
+    group.rotation.y = rotY;
+
+    const inset = 0.01;
+    const upperH = mats.height - DADO_H;
+
+    const dado = new THREE.Mesh(
+      new THREE.PlaneGeometry(wallWidth, DADO_H),
+      mats.dadoMat
+    );
+    dado.position.set(0, DADO_H / 2, inset);
+    dado.receiveShadow = true;
+    group.add(dado);
+
+    const upper = new THREE.Mesh(
+      new THREE.PlaneGeometry(wallWidth, upperH),
+      mats.upperMat
+    );
+    upper.position.set(0, DADO_H + upperH / 2, inset);
+    upper.receiveShadow = true;
+    group.add(upper);
+
+    // 踢脚线
+    const baseboard = new THREE.Mesh(
+      new THREE.BoxGeometry(wallWidth - 0.04, 0.08, 0.04),
+      mats.trimMat
+    );
+    baseboard.position.set(0, 0.04, inset + 0.02);
+    baseboard.castShadow = !this.isMobile;
+    group.add(baseboard);
+
+    // 墙裙压条（腰线）
+    const chairRail = new THREE.Mesh(
+      new THREE.BoxGeometry(wallWidth - 0.04, 0.035, 0.03),
+      mats.trimMat
+    );
+    chairRail.position.set(0, DADO_H, inset + 0.018);
+    group.add(chairRail);
+
+    // 朱砂细线（腰线下方，点题）
+    const cinnabarLine = new THREE.Mesh(
+      new THREE.BoxGeometry(wallWidth - 0.2, 0.01, 0.012),
+      new THREE.MeshStandardMaterial({
+        color: CINNABAR,
+        emissive: 0x4a1812,
+        emissiveIntensity: 0.35,
+        metalness: 0.25,
+        roughness: 0.55,
+      })
+    );
+    cinnabarLine.position.set(0, DADO_H - 0.05, inset + 0.016);
+    group.add(cinnabarLine);
+
+    // 檐口线脚
+    const cornice = new THREE.Mesh(
+      new THREE.BoxGeometry(wallWidth - 0.04, 0.06, 0.05),
+      mats.trimMat
+    );
+    cornice.position.set(0, mats.height - 0.05, inset + 0.025);
+    group.add(cornice);
+
+    // 洗墙光带（暖金自发光）
+    const cove = new THREE.Mesh(
+      new THREE.BoxGeometry(wallWidth - 0.5, 0.04, 0.08),
+      mats.coveMat
+    );
+    cove.position.set(0, COVE_Y - 0.12, inset + 0.06);
+    group.add(cove);
+
+    this.hallGroup.add(group);
+  }
+
+  /** 天花内凹矩形金框 */
+  private addCeilingFrame(
+    fw: number,
+    fd: number,
+    y: number,
+    trimMat: THREE.MeshStandardMaterial
+  ): void {
+    if (!this.hallGroup) return;
+    const t = 0.045;
+    const bars: Array<[number, number, number, number, number]> = [
+      [fw, t, t, 0, -fd / 2],
+      [fw, t, t, 0, fd / 2],
+      [t, t, fd, -fw / 2, 0],
+      [t, t, fd, fw / 2, 0],
     ];
-    corners.forEach(([x, z]) => {
-      const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-      pillar.position.set(x, height / 2, z);
-      pillar.castShadow = true;
-      pillar.receiveShadow = true;
+    bars.forEach(([bx, by, bz, px, pz]) => {
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(bx, by, bz),
+        trimMat
+      );
+      bar.position.set(px, y, pz);
+      this.hallGroup!.add(bar);
+    });
+  }
+
+  /** 角柱：方础 + 柱身 + 金环 + 柱头 */
+  private buildCornerPillars(
+    height: number,
+    trimMat: THREE.MeshStandardMaterial
+  ): void {
+    if (!this.hallGroup) return;
+    const { width, depth } = ROOM;
+    const shaftMat = new THREE.MeshStandardMaterial({
+      color: 0x2c241c,
+      metalness: 0.4,
+      roughness: 0.5,
+    });
+    const plinthMat = new THREE.MeshStandardMaterial({
+      color: 0x1e1812,
+      metalness: 0.3,
+      roughness: 0.6,
+    });
+    const shaftGeo = new THREE.CylinderGeometry(0.2, 0.24, height - 0.35, 16);
+    const corners: Array<[number, number]> = [
+      [-width / 2 + 0.55, -depth / 2 + 0.55],
+      [width / 2 - 0.55, -depth / 2 + 0.55],
+      [-width / 2 + 0.55, depth / 2 - 0.55],
+      [width / 2 - 0.55, depth / 2 - 0.55],
+    ];
+    corners.forEach(([px, pz]) => {
+      const pillar = new THREE.Group();
+      pillar.position.set(px, 0, pz);
+
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.14, 0.62),
+        plinthMat
+      );
+      plinth.position.y = 0.07;
+      plinth.castShadow = !this.isMobile;
+      plinth.receiveShadow = true;
+      pillar.add(plinth);
+
+      const plinthTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.66, 0.03, 0.66),
+        trimMat
+      );
+      plinthTrim.position.y = 0.155;
+      pillar.add(plinthTrim);
+
+      const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+      shaft.position.y = height / 2;
+      shaft.castShadow = !this.isMobile;
+      shaft.receiveShadow = true;
+      pillar.add(shaft);
+
+      const collar = new THREE.Mesh(
+        new THREE.TorusGeometry(0.23, 0.03, 10, 28),
+        trimMat
+      );
+      collar.rotation.x = Math.PI / 2;
+      collar.position.y = DADO_H + 0.02;
+      pillar.add(collar);
+
+      const capital = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.22, 0.12, 16),
+        trimMat
+      );
+      capital.position.y = height - 0.12;
+      capital.castShadow = !this.isMobile;
+      pillar.add(capital);
+
       this.hallGroup!.add(pillar);
     });
   }
@@ -481,15 +1131,30 @@ class MuseumScene {
     const bronzeDisc = new THREE.Mesh(
       new THREE.CircleGeometry(2.15, 64),
       new THREE.MeshStandardMaterial({
-        color: 0x2a2218,
-        roughness: 0.82,
-        metalness: 0.28,
+        color: 0x2e241a,
+        roughness: 0.78,
+        metalness: 0.32,
       })
     );
     bronzeDisc.rotation.x = -Math.PI / 2;
     bronzeDisc.position.y = 0.008;
     bronzeDisc.receiveShadow = true;
     court.add(bronzeDisc);
+
+    // 圜丘外扩暗石环，与地面金线过渡
+    const courtApron = new THREE.Mesh(
+      new THREE.RingGeometry(2.15, 2.55, 64),
+      new THREE.MeshStandardMaterial({
+        color: 0x181410,
+        roughness: 0.88,
+        metalness: 0.12,
+        side: THREE.DoubleSide,
+      })
+    );
+    courtApron.rotation.x = -Math.PI / 2;
+    courtApron.position.y = 0.007;
+    courtApron.receiveShadow = true;
+    court.add(courtApron);
 
     const outerGoldRing = new THREE.Mesh(
       new THREE.RingGeometry(1.85, 2.12, 64),
@@ -648,10 +1313,14 @@ class MuseumScene {
 
   private initLights(): void {
     if (!this.scene) return;
-    this.scene.add(new THREE.AmbientLight(0xb8a890, 0.08));
+    this.scene.add(new THREE.AmbientLight(0xc4b498, 0.1));
 
-    const key = new THREE.DirectionalLight(0xfff1dc, 0.45);
-    key.position.set(4, 10, 6);
+    // 暖天光 / 冷地反弹，拉开墙面体积感
+    const hemi = new THREE.HemisphereLight(0xf2e6c8, 0x1a1410, 0.18);
+    this.scene.add(hemi);
+
+    const key = new THREE.DirectionalLight(0xfff1dc, 0.52);
+    key.position.set(4.5, 10.5, 6.5);
     key.castShadow = true;
     const mapSize = this.isMobile ? 512 : 1024;
     key.shadow.mapSize.set(mapSize, mapSize);
@@ -661,19 +1330,50 @@ class MuseumScene {
     key.shadow.camera.right = 14;
     key.shadow.camera.top = 12;
     key.shadow.camera.bottom = -12;
+    key.shadow.bias = -0.0002;
     this.scene.add(key);
     this.keyLight = key;
 
-    const rim = new THREE.DirectionalLight(GOLD, 0.16);
-    rim.position.set(-6, 5, -4);
+    const rim = new THREE.DirectionalLight(GOLD, 0.2);
+    rim.position.set(-6.5, 5.5, -4.5);
     this.scene.add(rim);
 
+    const fill = new THREE.DirectionalLight(0xd8c8a8, 0.1);
+    fill.position.set(-2, 4, 8);
+    this.scene.add(fill);
+
     // 中庭顶光：只照亮圜丘，不抬全局曝光
-    const courtLight = new THREE.PointLight(GOLD, 0.55, 7.5, 2);
-    courtLight.position.set(0, 3.2, 0);
+    const courtLight = new THREE.PointLight(GOLD, 0.62, 8.2, 2);
+    courtLight.position.set(0, 3.35, 0);
     courtLight.name = 'courtLight';
     this.scene.add(courtLight);
     this.courtLight = courtLight;
+
+    // 四面柔和洗墙（桌面端），强调墙裙分区与线脚
+    if (!this.isMobile) {
+      const { width, depth, height } = ROOM;
+      const washY = DADO_H + (height - DADO_H) * 0.45;
+      const washes: Array<[number, number, number, number, number, number]> = [
+        [0, washY, -depth / 2 + 1.2, 0, washY, -depth / 2],
+        [0, washY, depth / 2 - 1.2, 0, washY, depth / 2],
+        [-width / 2 + 1.2, washY, 0, -width / 2, washY, 0],
+        [width / 2 - 1.2, washY, 0, width / 2, washY, 0],
+      ];
+      washes.forEach(([lx, ly, lz, tx, ty, tz]) => {
+        const spot = new THREE.SpotLight(
+          0xf5e6c0,
+          0.55,
+          14,
+          Math.PI / 3.2,
+          0.72,
+          1.4
+        );
+        spot.position.set(lx, ly, lz);
+        spot.target.position.set(tx, ty, tz);
+        this.scene!.add(spot);
+        this.scene!.add(spot.target);
+      });
+    }
   }
 
   private layoutPositions(count: number): THREE.Vector3[] {
@@ -781,14 +1481,30 @@ class MuseumScene {
     group.userData.artifactId = artifactId;
 
     const base = new THREE.Mesh(assets.baseGeo, assets.baseMat);
-    base.position.y = 0.08;
+    base.position.y = 0.1;
     base.castShadow = !this.isMobile;
     base.receiveShadow = true;
     base.userData.artifactId = artifactId;
     group.add(base);
 
+    // 展台腰线金环
+    const waist = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.016, 8, 40),
+      new THREE.MeshStandardMaterial({
+        color: GOLD,
+        metalness: 0.8,
+        roughness: 0.35,
+        emissive: 0x2a220e,
+        emissiveIntensity: 0.25,
+      })
+    );
+    waist.rotation.x = Math.PI / 2;
+    waist.position.y = 0.12;
+    waist.userData.artifactId = artifactId;
+    group.add(waist);
+
     const plate = new THREE.Mesh(assets.plateGeo, assets.plateMat);
-    plate.position.y = 0.18;
+    plate.position.y = 0.22;
     plate.receiveShadow = true;
     plate.userData.artifactId = artifactId;
     group.add(plate);
@@ -797,27 +1513,27 @@ class MuseumScene {
     const ringMat = assets.ringMat.clone();
     const ring = new THREE.Mesh(assets.ringGeo, ringMat);
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = 0.2;
+    ring.position.y = 0.245;
     ring.userData.artifactId = artifactId;
     group.add(ring);
 
     const glowDiscMat = new THREE.MeshBasicMaterial({
       color: GOLD,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.24,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
     const glowDisc = new THREE.Mesh(assets.glowDiscGeo, glowDiscMat);
     glowDisc.rotation.x = -Math.PI / 2;
-    glowDisc.position.y = 0.21;
+    glowDisc.position.y = 0.255;
     glowDisc.userData.artifactId = artifactId;
     glowDisc.userData.isGlowDisc = true;
     group.add(glowDisc);
 
-    const glowLight = new THREE.PointLight(GOLD, 1.1, 3.2, 2);
-    glowLight.position.set(0, 1.1, 0);
+    const glowLight = new THREE.PointLight(GOLD, 1.25, 3.4, 2);
+    glowLight.position.set(0, 1.15, 0);
     group.add(glowLight);
 
     const hitProxy = new THREE.Mesh(assets.hitProxyGeo, assets.hitProxyMat);
@@ -1594,7 +2310,13 @@ class MuseumScene {
     }
     if (this.courtLight) {
       this.courtLight.intensity =
-        0.48 + Math.sin(t * 0.55) * 0.1;
+        0.52 + Math.sin(t * 0.55) * 0.12;
+    }
+    if (this.coveMats.length) {
+      const covePulse = 0.72 + Math.sin(t * 0.4) * 0.12;
+      this.coveMats.forEach((m) => {
+        m.emissiveIntensity = covePulse;
+      });
     }
 
     if (!this.cameraAnimating && !this.roaming) {
@@ -1660,6 +2382,7 @@ class MuseumScene {
     this.courtLight = null;
     this.courtSeal = null;
     this.courtGlowMat = null;
+    this.coveMats = [];
     this.centerCourtGroup = null;
     disposeScene(this.scene);
     // ringMat 模板未挂到场景（仅 clone 使用），需单独释放
