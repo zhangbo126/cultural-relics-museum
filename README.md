@@ -286,9 +286,9 @@ CulturalRelicsMuseum/
 
 ## 开源协议
 
-本项目采用 **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**。
+本项目采用 **[木兰宽松许可证第 2 版（Mulan PSL v2）](./LICENSE)**，完全开源、免费使用。
 
-若你修改本软件并通过网络提供服务，请依法向用户提供对应源代码。商用或闭源嵌入前，请仔细阅读 AGPL 义务，或联系作者协商许可。
+你可以自由地使用、复制、修改、分发本软件（含商用），无需开源你的衍生作品；分发时保留许可证副本与相关声明即可。详见 [`LICENSE`](./LICENSE)。
 
 ---
 

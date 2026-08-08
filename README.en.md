@@ -286,9 +286,9 @@ If you come from an earlier ThreeFlow scene-editor branch: camera-roaming list h
 
 ## License
 
-This project is licensed under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](./LICENSE)**.
+This project is licensed under the **[Mulan Permissive Software License, Version 2 (Mulan PSL v2)](./LICENSE)** — fully open source and free to use.
 
-If you modify this software and provide it as a network service, you must offer corresponding source code to users as required by AGPL. Before commercial or closed-source embedding, read AGPL obligations carefully, or contact the author about licensing.
+You may freely use, copy, modify, and distribute this software (including for commercial purposes) without being required to open-source your derivatives; when redistributing, keep a copy of the license and the required notices. See [`LICENSE`](./LICENSE) for details.
 
 ---
 
