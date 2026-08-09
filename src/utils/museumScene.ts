@@ -9,6 +9,7 @@ import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { Easing, Group, Tween } from '@tweenjs/tween.js';
 import type { ArtifactItem } from '@/data/museumArtifacts';
 import { getArtifactHotspotPool } from '@/data/museumHotspots';
+import type { AppLocale } from '@/i18n/types';
 import {
   createHotspotObject,
   pickHotspotContents,
@@ -498,6 +499,7 @@ class MuseumScene {
   private disposed = false;
   /** 本场景内共享的展台 geo/mat（随场景 dispose 释放） */
   private pedestalAssets: PedestalAssets | null = null;
+  private locale: AppLocale = 'zh-CN';
   onArtifactSelect: ArtifactSelectHandler | null = null;
   onHotspotSelect: HotspotSelectHandler | null = null;
   onHotspotScreen: HotspotScreenHandler | null = null;
@@ -513,6 +515,43 @@ class MuseumScene {
   /** 是否处于文物聚焦/细节视角（非总览） */
   get isDetailMode(): boolean {
     return this.detailMode;
+  }
+
+  /** 切换热点文案语言（保持既有点位与抽样结果） */
+  setLocale(locale: AppLocale): void {
+    if (this.locale === locale) return;
+    this.locale = locale;
+    this.exhibits.forEach((unit) => {
+      const pool = getArtifactHotspotPool(unit.id, locale);
+      const contents = pickHotspotContents(
+        unit.id,
+        pool,
+        unit.hotspots.length
+      );
+      unit.hotspots.forEach((marker, i) => {
+        const content = contents[i];
+        if (!content) return;
+        marker.title = content.title;
+        marker.body = content.body;
+      });
+    });
+    if (!this.activeHotspotKey) return;
+    const [artifactId, indexStr] = this.activeHotspotKey.split(':');
+    const index = Number(indexStr);
+    if (!artifactId || !Number.isFinite(index)) return;
+    const unit = this.exhibits.get(artifactId);
+    const marker = unit?.hotspots.find((h) => h.index === index);
+    if (!marker) return;
+    const screen = this.projectHotspotToScreen(marker);
+    if (!screen) return;
+    this.onHotspotSelect?.({
+      artifactId,
+      index,
+      title: marker.title,
+      body: marker.body,
+      screenX: screen.x,
+      screenY: screen.y,
+    });
   }
 
   async init(
@@ -1784,7 +1823,7 @@ class MuseumScene {
     model: THREE.Object3D,
     hotspotRoot: THREE.Group
   ): HotspotMarker[] {
-    const pool = getArtifactHotspotPool(artifactId);
+    const pool = getArtifactHotspotPool(artifactId, this.locale);
     const count = pickHotspotCount(artifactId, pool.length);
     const contents = pickHotspotContents(artifactId, pool, count);
     const positions = sampleHotspotLocalPositions(

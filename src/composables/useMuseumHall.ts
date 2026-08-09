@@ -7,6 +7,7 @@ import {
   watch,
   type Ref,
 } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ElMessage } from 'element-plus';
 import {
   ARTIFACTS,
@@ -14,6 +15,8 @@ import {
   type ArtifactCategoryId,
   type ArtifactItem,
 } from '@/data/museumArtifacts';
+import { localizeArtifact, localizeArtifacts } from '@/i18n/content';
+import type { AppLocale } from '@/i18n/types';
 import MuseumScene from '@/utils/museumScene';
 
 /** 热点标注内容（不含每帧变化的屏幕坐标，避免 Vue 响应式抖动） */
@@ -48,6 +51,8 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
   const canvasSelector = options.canvasSelector ?? '#museum-canvas';
   const focusOnInit = options.focusOnInit ?? false;
   const hotspotBoxMaxWidth = options.hotspotBoxMaxWidth ?? 280;
+  const { t, locale } = useI18n();
+  const appLocale = computed(() => locale.value as AppLocale);
 
   const resolveInitialId = () => {
     const preferred = options.initialArtifactId;
@@ -75,7 +80,10 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
   let focusFromScene = false;
 
   const filteredArtifacts = computed(() =>
-    getArtifactsByCategory(activeCategory.value)
+    localizeArtifacts(
+      getArtifactsByCategory(activeCategory.value),
+      appLocale.value
+    )
   );
 
   const currentIndex = computed(() =>
@@ -83,11 +91,13 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
   );
 
   const currentArtifact = computed<ArtifactItem | undefined>(() => {
-    return (
-      filteredArtifacts.value[currentIndex.value] ??
-      filteredArtifacts.value[0] ??
-      ARTIFACTS[0]
-    );
+    if (currentIndex.value >= 0 && filteredArtifacts.value[currentIndex.value]) {
+      return filteredArtifacts.value[currentIndex.value];
+    }
+    if (filteredArtifacts.value[0]) return filteredArtifacts.value[0];
+    return ARTIFACTS[0]
+      ? localizeArtifact(ARTIFACTS[0], appLocale.value)
+      : undefined;
   });
 
   const canPrev = computed(() => currentIndex.value > 0);
@@ -209,7 +219,7 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
 
   const toggleAutoRotate = () => {
     if (isRoaming.value) {
-      ElMessage.info('请先结束漫游');
+      ElMessage.info(t('msg.endRoamingFirst'));
       return;
     }
     autoRotate.value = !autoRotate.value;
@@ -221,14 +231,14 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
     if (isRoaming.value) {
       museumScene.stopRoaming();
       isRoaming.value = false;
-      ElMessage.success('已结束漫游');
+      ElMessage.success(t('msg.roamingEnded'));
       return;
     }
     autoRotate.value = false;
     museumScene.setAutoRotate(false);
     closeHotspotAnno();
     isRoaming.value = true;
-    ElMessage.info('开始展厅漫游导览');
+    ElMessage.info(t('msg.roamingStarted'));
     const order = filteredArtifacts.value.map((item) => item.id);
     await museumScene.startRoaming(order);
     isRoaming.value = false;
@@ -241,7 +251,7 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
   const onCollect = () => {
     collected.value = !collected.value;
     ElMessage.success(
-      collected.value ? '已加入图鉴收藏' : '已移出图鉴收藏'
+      collected.value ? t('msg.collected') : t('msg.uncollected')
     );
   };
 
@@ -249,11 +259,16 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
     if (id) museumScene?.setSelected(id);
   });
 
+  watch(appLocale, (next) => {
+    museumScene?.setLocale(next);
+  });
+
   onMounted(async () => {
     ensureCurrentInList();
     await nextTick();
     try {
       museumScene = new MuseumScene(canvasSelector);
+      museumScene.setLocale(appLocale.value);
       museumScene.onArtifactSelect = (id: string) => {
         focusFromScene = true;
         if (
@@ -304,7 +319,7 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
       sceneReady.value = true;
     } catch (err) {
       console.error(err);
-      ElMessage.error('三维展厅初始化失败');
+      ElMessage.error(t('msg.initFailed'));
     } finally {
       removeBootLoading();
     }

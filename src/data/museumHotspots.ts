@@ -1,5 +1,11 @@
 /** 文物模型细节热点文案（Sketchfab 式编号标注） */
 
+import {
+  ARTIFACT_HOTSPOTS_EN,
+  FALLBACK_HOTSPOTS_EN,
+} from '@/data/museumHotspots.en';
+import type { AppLocale } from '@/i18n/types';
+
 export interface ArtifactHotspot {
   /** 短标题，显示在标注框顶部 */
   title: string;
@@ -221,14 +227,32 @@ export const ARTIFACT_HOTSPOTS: Record<string, ArtifactHotspot[]> = {
   ],
 };
 
-const FALLBACK_TITLES = ['形制细读', '纹饰与工艺', '时代印记'];
+const FALLBACK_HOTSPOTS_ZH: ArtifactHotspot[] = [
+  {
+    title: '形制细读',
+    body: '此处可观察该文物的关键细节（标注 1）。',
+  },
+  {
+    title: '纹饰与工艺',
+    body: '此处可观察该文物的关键细节（标注 2）。',
+  },
+  {
+    title: '时代印记',
+    body: '此处可观察该文物的关键细节（标注 3）。',
+  },
+];
 
 /** 取某文物的热点文案池（固定 1–3 条，供场景随机抽样） */
-export function getArtifactHotspotPool(artifactId: string): ArtifactHotspot[] {
+export function getArtifactHotspotPool(
+  artifactId: string,
+  locale: AppLocale = 'zh-CN'
+): ArtifactHotspot[] {
+  if (locale === 'en-US') {
+    const list = ARTIFACT_HOTSPOTS_EN[artifactId];
+    if (list?.length) return list.slice(0, 3);
+    return FALLBACK_HOTSPOTS_EN.slice(0, 3);
+  }
   const list = ARTIFACT_HOTSPOTS[artifactId];
   if (list?.length) return list.slice(0, 3);
-  return FALLBACK_TITLES.map((title, i) => ({
-    title,
-    body: `此处可观察该文物的关键细节（标注 ${i + 1}）。`,
-  }));
+  return FALLBACK_HOTSPOTS_ZH.slice(0, 3);
 }

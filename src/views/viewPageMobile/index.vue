@@ -28,7 +28,7 @@
           v-if="showCourtCaption"
           class="pointer-events-none absolute inset-x-0 top-[40%] z-[2] -translate-y-1/2 text-center font-display text-[10px] tracking-[0.5em] text-gold/30"
         >
-          圜丘 · 环陈
+          {{ t('hall.courtCaption') }}
         </p>
       </Transition>
     </div>
@@ -38,33 +38,36 @@
       class="pointer-events-none absolute inset-x-0 top-0 z-30 pt-[env(safe-area-inset-top)] animate-fade-up"
     >
       <div
-        class="pointer-events-auto flex items-center justify-between gap-3 bg-gradient-to-b from-ink/90 via-ink/55 to-transparent px-4 pb-6 pt-3"
+        class="pointer-events-auto flex items-center justify-between gap-2 bg-gradient-to-b from-ink/90 via-ink/55 to-transparent px-4 pb-6 pt-3"
       >
         <div class="flex min-w-0 items-center gap-2.5">
           <span
             class="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-gold/55 text-[11px] tracking-[0.15em] text-gold animate-seal-pulse"
             aria-hidden="true"
           >
-            馆
+            {{ t('brand.seal') }}
           </span>
           <div class="min-w-0">
             <h1
               class="truncate font-display text-[17px] leading-none tracking-[0.14em] text-gold"
             >
-              中国古文物数字博物馆
+              {{ t('brand.title') }}
             </h1>
             <p class="mt-1 text-[10px] tracking-[0.28em] text-mist/75">
-              单指旋转 · 双指缩放
+              {{ t('brand.mobileHint') }}
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          class="shrink-0 border border-gold/35 bg-panel/70 px-2.5 py-1.5 text-[11px] tracking-[0.2em] text-mist backdrop-blur-sm active:border-gold active:text-gold"
-          @click="showCategory = !showCategory"
-        >
-          {{ showCategory ? '收起' : '分类' }}
-        </button>
+        <div class="flex shrink-0 items-center gap-2">
+          <LanguageSwitch />
+          <button
+            type="button"
+            class="border border-gold/35 bg-panel/70 px-2.5 py-1.5 text-[11px] tracking-[0.2em] text-mist backdrop-blur-sm active:border-gold active:text-gold"
+            @click="showCategory = !showCategory"
+          >
+            {{ showCategory ? t('hall.collapse') : t('hall.category') }}
+          </button>
+        </div>
       </div>
     </header>
 
@@ -97,7 +100,7 @@
               "
               @click="onPickCategory(cat.id)"
             >
-              {{ cat.label }}
+              {{ t(`category.${cat.id}`) }}
             </button>
           </div>
         </div>
@@ -130,7 +133,7 @@
       <p
         class="inline-block border border-cinnabar/45 bg-ink/60 px-4 py-1.5 text-xs tracking-[0.35em] text-cinnabar-soft backdrop-blur-sm"
       >
-        漫游导览中
+        {{ t('hall.roamingBanner') }}
       </p>
     </div>
 
@@ -170,7 +173,7 @@
                 <button
                   type="button"
                   class="shrink-0 px-1 text-mist/70 active:text-paper"
-                  aria-label="关闭标注"
+                  :aria-label="t('hall.closeAnno')"
                   @click="closeHotspotAnno"
                 >
                   ✕
@@ -208,7 +211,9 @@
                 {{ currentArtifact.name }}
               </h2>
               <span class="shrink-0 text-[10px] tracking-[0.2em] text-gold-dim">
-                {{ sheetExpanded ? '收起 ▾' : '详情 ▴' }}
+                {{
+                  sheetExpanded ? t('hall.collapseDetail') : t('hall.detail')
+                }}
               </span>
             </div>
             <p class="mt-1 truncate text-[11px] tracking-[0.12em] text-mist">
@@ -233,7 +238,7 @@
           >
             <section class="mb-3">
               <h3 class="mb-1.5 text-[11px] tracking-[0.3em] text-cinnabar-soft">
-                【简介】
+                {{ t('hall.intro') }}
               </h3>
               <p class="text-[13px] leading-7 text-paper/85">
                 {{ currentArtifact.intro }}
@@ -241,7 +246,7 @@
             </section>
             <section class="mb-3">
               <h3 class="mb-1.5 text-[11px] tracking-[0.3em] text-cinnabar-soft">
-                【故事】
+                {{ t('hall.storyShort') }}
               </h3>
               <p class="text-[13px] leading-7 text-paper/85">
                 {{ currentArtifact.story }}
@@ -249,7 +254,7 @@
             </section>
             <section class="mb-2">
               <h3 class="mb-1.5 text-[11px] tracking-[0.3em] text-cinnabar-soft">
-                【知识点】
+                {{ t('hall.knowledge') }}
               </h3>
               <ol class="space-y-2 text-[13px] leading-6 text-paper/85">
                 <li
@@ -268,14 +273,14 @@
                 class="flex-1 border border-gold/30 py-2.5 text-xs tracking-[0.15em] text-mist active:border-gold active:text-gold"
                 @click.stop="onListen"
               >
-                听讲解
+                {{ t('hall.listen') }}
               </button>
               <button
                 type="button"
                 class="flex-1 border border-cinnabar/55 bg-cinnabar/20 py-2.5 text-xs tracking-[0.15em] text-paper active:bg-cinnabar/30"
                 @click.stop="onCollect"
               >
-                {{ collected ? '已入图鉴' : '加入图鉴' }}
+                {{ collected ? t('hall.collected') : t('hall.collectShort') }}
               </button>
             </div>
           </div>
@@ -289,7 +294,7 @@
             :disabled="!canPrev"
             @click="goPrev"
           >
-            ◀ 上一件
+            {{ t('hall.prev') }}
           </button>
           <div class="flex max-w-[40%] flex-wrap items-center justify-center gap-1.5">
             <button
@@ -307,7 +312,7 @@
             :disabled="!canNext"
             @click="goNext"
           >
-            下一件 ▶
+            {{ t('hall.next') }}
           </button>
         </div>
 
@@ -319,14 +324,14 @@
             class="border border-gold/30 bg-ink/40 py-2 text-[11px] tracking-[0.12em] text-mist active:border-gold active:text-gold"
             @click="onResetView"
           >
-            重置
+            {{ t('hall.resetShort') }}
           </button>
           <button
             type="button"
             class="border border-gold/30 bg-ink/40 py-2 text-[11px] tracking-[0.12em] text-mist active:border-gold active:text-gold"
             @click="onFocusDetail"
           >
-            聚焦
+            {{ t('hall.focusShort') }}
           </button>
           <button
             type="button"
@@ -338,7 +343,9 @@
             "
             @click="toggleAutoRotate"
           >
-            {{ autoRotate ? '停转' : '旋转' }}
+            {{
+              autoRotate ? t('hall.stopRotateShort') : t('hall.rotateShort')
+            }}
           </button>
           <button
             type="button"
@@ -350,7 +357,7 @@
             "
             @click="toggleRoaming"
           >
-            {{ isRoaming ? '结束' : '漫游' }}
+            {{ isRoaming ? t('hall.stopRoamShort') : t('hall.roamShort') }}
           </button>
         </div>
       </div>
@@ -360,6 +367,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import LanguageSwitch from '@/components/LanguageSwitch/index.vue';
 import {
   CATEGORIES,
   type ArtifactCategoryId,
@@ -369,6 +378,7 @@ import {
   useMuseumHall,
 } from '@/composables/useMuseumHall';
 
+const { t } = useI18n();
 const showCategory = ref(false);
 const sheetExpanded = ref(false);
 

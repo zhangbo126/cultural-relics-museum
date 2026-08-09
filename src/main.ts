@@ -8,11 +8,13 @@ import router from '@/router';
 import piniaStore from '@/store/pinia';
 import globalComponent from '@/utils/globalComponent';
 import directive from '@/utils/directive';
+import i18n from '@/i18n';
 type AppInstance = AppType<Element>;
 
 const app: AppInstance = createApp(App);
 
 app.use(ElementPlus, { size: 'small', zIndex: 3000 });
+app.use(i18n);
 app.use(router);
 app.use(globalComponent);
 app.use(piniaStore);

@@ -19,38 +19,41 @@
           class="inline-flex h-8 w-8 items-center justify-center border border-gold/50 text-xs tracking-[0.2em] text-gold animate-seal-pulse"
           aria-hidden="true"
         >
-          馆
+          {{ t('brand.seal') }}
         </span>
         <div>
           <h1 class="font-display text-xl leading-none tracking-[0.12em] text-gold">
-            中国古文物数字博物馆
+            {{ t('brand.title') }}
           </h1>
           <p class="mt-1 text-[10px] tracking-[0.35em] text-mist/80">
-            国风 VibeCoding · 让文物活起来
+            {{ t('brand.tagline') }}
           </p>
         </div>
       </div>
 
-      <nav class="flex shrink-0 items-center gap-0.5">
-        <button
-          v-for="item in NAV_ITEMS"
-          :key="item.key"
-          type="button"
-          class="relative cursor-pointer whitespace-nowrap px-3.5 py-2 text-sm tracking-[0.28em] transition-colors duration-300"
-          :class="
-            activeNav === item.key
-              ? 'text-cinnabar-soft'
-              : 'text-paper/65 hover:text-paper'
-          "
-          @click="activeNav = item.key"
-        >
-          {{ item.label }}
-          <span
-            v-if="activeNav === item.key"
-            class="absolute inset-x-3 -bottom-px h-px bg-gradient-to-r from-transparent via-cinnabar to-transparent"
-          />
-        </button>
-      </nav>
+      <div class="flex shrink-0 items-center gap-3">
+        <nav class="flex items-center gap-0.5">
+          <button
+            v-for="item in NAV_ITEMS"
+            :key="item.key"
+            type="button"
+            class="relative cursor-pointer whitespace-nowrap px-3.5 py-2 text-sm tracking-[0.28em] transition-colors duration-300"
+            :class="
+              activeNav === item.key
+                ? 'text-cinnabar-soft'
+                : 'text-paper/65 hover:text-paper'
+            "
+            @click="activeNav = item.key"
+          >
+            {{ t(`nav.${item.key}`) }}
+            <span
+              v-if="activeNav === item.key"
+              class="absolute inset-x-3 -bottom-px h-px bg-gradient-to-r from-transparent via-cinnabar to-transparent"
+            />
+          </button>
+        </nav>
+        <LanguageSwitch />
+      </div>
     </header>
 
     <!-- 主体三栏 -->
@@ -65,7 +68,7 @@
         <div
           class="border-b border-gold/15 px-4 py-3 text-xs tracking-[0.4em] text-gold"
         >
-          分类导航
+          {{ t('hall.categoryNav') }}
         </div>
 
         <ul class="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
@@ -93,14 +96,14 @@
                   class="h-1.5 w-1.5 rounded-full bg-cinnabar"
                 />
               </span>
-              {{ cat.label }}
+              {{ t(`category.${cat.id}`) }}
             </button>
           </li>
         </ul>
 
         <div class="border-t border-gold/15 px-3 py-3">
           <div class="mb-2 text-[11px] tracking-[0.35em] text-gold-dim">
-            本类藏品
+            {{ t('hall.categoryArtifacts') }}
           </div>
           <div class="grid grid-cols-4 gap-1.5">
             <button
@@ -130,12 +133,12 @@
         <div
           class="pointer-events-none absolute left-3 top-3 z-10 text-[11px] tracking-[0.4em] text-gold/70"
         >
-          数字展厅
+          {{ t('hall.digitalHall') }}
         </div>
         <div
-          class="pointer-events-none absolute right-3 top-3 z-10 text-[11px] tracking-[0.25em] text-mist/60"
+          class="pointer-events-none absolute right-3 top-3 z-10 max-w-[46%] text-right text-[11px] tracking-[0.25em] text-mist/60"
         >
-          点击文物 · 序号看细节
+          {{ t('hall.clickHint') }}
         </div>
 
         <!-- 角饰 -->
@@ -175,7 +178,7 @@
               v-if="showCourtCaption"
               class="pointer-events-none absolute inset-x-0 top-[42%] z-[2] -translate-y-1/2 text-center font-display text-[11px] tracking-[0.55em] text-gold/35"
             >
-              圜丘 · 环陈
+              {{ t('hall.courtCaption') }}
             </p>
           </Transition>
 
@@ -220,7 +223,7 @@
                       <button
                         type="button"
                         class="shrink-0 cursor-pointer px-1 text-mist/70 transition-colors hover:text-paper"
-                        aria-label="关闭标注"
+                        :aria-label="t('hall.closeAnno')"
                         @click="closeHotspotAnno"
                       >
                         ✕
@@ -234,7 +237,7 @@
                     <p
                       class="mt-2.5 text-[10px] tracking-[0.28em] text-gold-dim/80"
                     >
-                      文物细节 · 点位导览
+                      {{ t('hall.hotspotGuide') }}
                     </p>
                   </div>
                 </div>
@@ -253,7 +256,7 @@
           <p
             class="inline-block border border-cinnabar/40 bg-ink/55 px-4 py-1.5 text-xs tracking-[0.35em] text-cinnabar-soft backdrop-blur-sm"
           >
-            漫游导览中
+            {{ t('hall.roamingBanner') }}
           </p>
         </div>
 
@@ -266,7 +269,7 @@
             :disabled="!canPrev"
             @click="goPrev"
           >
-            ◀ 上一件
+            {{ t('hall.prev') }}
           </button>
           <div class="flex items-center gap-2">
             <button
@@ -287,7 +290,7 @@
             :disabled="!canNext"
             @click="goNext"
           >
-            下一件 ▶
+            {{ t('hall.next') }}
           </button>
         </div>
 
@@ -299,14 +302,14 @@
             class="min-w-[5.5rem] cursor-pointer border border-gold/35 bg-ink/55 px-3.5 py-1.5 text-xs tracking-[0.2em] text-mist transition-all duration-300 hover:border-gold/70 hover:bg-gold/10 hover:text-gold"
             @click="onResetView"
           >
-            重置视角
+            {{ t('hall.resetView') }}
           </button>
           <button
             type="button"
             class="min-w-[5.5rem] cursor-pointer border border-gold/35 bg-ink/55 px-3.5 py-1.5 text-xs tracking-[0.2em] text-mist transition-all duration-300 hover:border-gold/70 hover:bg-gold/10 hover:text-gold"
             @click="onFocusDetail"
           >
-            聚焦细节
+            {{ t('hall.focusDetail') }}
           </button>
           <button
             type="button"
@@ -318,7 +321,7 @@
             "
             @click="toggleAutoRotate"
           >
-            {{ autoRotate ? '停止旋转' : '自动旋转' }}
+            {{ autoRotate ? t('hall.stopRotate') : t('hall.autoRotate') }}
           </button>
           <button
             type="button"
@@ -330,7 +333,7 @@
             "
             @click="toggleRoaming"
           >
-            {{ isRoaming ? '结束漫游' : '展厅漫游' }}
+            {{ isRoaming ? t('hall.stopRoaming') : t('hall.startRoaming') }}
           </button>
         </div>
       </section>
@@ -343,7 +346,7 @@
         <div
           class="border-b border-gold/15 px-4 py-3 text-xs tracking-[0.4em] text-gold"
         >
-          文物介绍
+          {{ t('hall.artifactIntro') }}
         </div>
 
         <div
@@ -356,15 +359,15 @@
             </h2>
             <dl class="mt-3 space-y-1.5 text-xs tracking-[0.12em] text-mist">
               <div class="flex gap-2">
-                <dt class="shrink-0 text-gold-dim">年代</dt>
+                <dt class="shrink-0 text-gold-dim">{{ t('hall.period') }}</dt>
                 <dd>{{ currentArtifact.period }}</dd>
               </div>
               <div class="flex gap-2">
-                <dt class="shrink-0 text-gold-dim">材质</dt>
+                <dt class="shrink-0 text-gold-dim">{{ t('hall.material') }}</dt>
                 <dd>{{ currentArtifact.material }}</dd>
               </div>
               <div class="flex gap-2">
-                <dt class="shrink-0 text-gold-dim">出土地</dt>
+                <dt class="shrink-0 text-gold-dim">{{ t('hall.site') }}</dt>
                 <dd>{{ currentArtifact.site }}</dd>
               </div>
             </dl>
@@ -373,7 +376,7 @@
           <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
             <section>
               <h3 class="mb-2 text-xs tracking-[0.35em] text-cinnabar-soft">
-                【简介】
+                {{ t('hall.intro') }}
               </h3>
               <p class="text-[13px] leading-7 text-paper/85">
                 {{ currentArtifact.intro }}
@@ -381,7 +384,7 @@
             </section>
             <section>
               <h3 class="mb-2 text-xs tracking-[0.35em] text-cinnabar-soft">
-                【故事】前世今生
+                {{ t('hall.story') }}
               </h3>
               <p class="text-[13px] leading-7 text-paper/85">
                 {{ currentArtifact.story }}
@@ -389,7 +392,7 @@
             </section>
             <section>
               <h3 class="mb-2 text-xs tracking-[0.35em] text-cinnabar-soft">
-                【知识点】
+                {{ t('hall.knowledge') }}
               </h3>
               <ol class="space-y-2 text-[13px] leading-6 text-paper/85">
                 <li
@@ -410,14 +413,14 @@
               class="flex-1 cursor-pointer border border-gold/30 bg-transparent px-2 py-2.5 text-xs tracking-[0.15em] text-mist transition-all duration-300 hover:border-gold hover:text-gold"
               @click="onListen"
             >
-              听讲解
+              {{ t('hall.listen') }}
             </button>
             <button
               type="button"
               class="flex-1 cursor-pointer border border-cinnabar/55 bg-cinnabar/20 px-2 py-2.5 text-xs tracking-[0.15em] text-paper transition-all duration-300 hover:border-cinnabar-soft hover:bg-cinnabar/30"
               @click="onCollect"
             >
-              {{ collected ? '已入图鉴' : '加入图鉴收藏' }}
+              {{ collected ? t('hall.collected') : t('hall.collect') }}
             </button>
           </div>
         </div>
@@ -428,9 +431,12 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import LanguageSwitch from '@/components/LanguageSwitch/index.vue';
 import { CATEGORIES, NAV_ITEMS } from '@/data/museumArtifacts';
 import { useMuseumHall } from '@/composables/useMuseumHall';
 
+const { t } = useI18n();
 const activeNav = ref<(typeof NAV_ITEMS)[number]['key']>('hall');
 
 const {
