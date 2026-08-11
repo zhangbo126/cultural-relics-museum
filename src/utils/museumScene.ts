@@ -265,19 +265,55 @@ const WALL_INSCRIPTIONS: Array<{
   },
 ];
 
-/** 题匾贴图：漆底金文 / 竖匾 */
+/** 配置 UI/题匾类贴图过滤，减轻远距与斜视锯齿 */
+function configureUiTexture(
+  tex: THREE.CanvasTexture,
+  anisotropy = 8
+): THREE.CanvasTexture {
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = anisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 用填充矩形画框线，比 strokeRect 更稳、mipmap 更干净 */
+function fillRectFrame(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  thickness: number,
+  color: string
+): void {
+  const t = Math.max(1, Math.round(thickness));
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, t);
+  ctx.fillRect(x, y + h - t, w, t);
+  ctx.fillRect(x, y, t, h);
+  ctx.fillRect(x + w - t, y, t, h);
+}
+
+/** 题匾贴图：漆底金文 / 竖匾（高分辨率 + 软边框，减轻锯齿） */
 function createInscriptionTexture(
   text: string,
   source: string,
   vertical: boolean,
   pixelW: number,
-  pixelH: number
+  pixelH: number,
+  anisotropy = 8
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = pixelW;
   canvas.height = pixelH;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
     // 漆面宣纸底
     const g = ctx.createLinearGradient(0, 0, pixelW, pixelH);
     g.addColorStop(0, '#1c1610');
@@ -286,34 +322,99 @@ function createInscriptionTexture(
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, pixelW, pixelH);
 
-    // 细密纸纹
-    for (let i = 0; i < (pixelW * pixelH) / 80; i++) {
+    // 细密纸纹（略减密度，避免噪点放大锯齿感）
+    const speckles = Math.floor((pixelW * pixelH) / 140);
+    for (let i = 0; i < speckles; i++) {
       const x = Math.random() * pixelW;
       const y = Math.random() * pixelH;
-      ctx.fillStyle = `rgba(232,220,200,${0.02 + Math.random() * 0.03})`;
-      ctx.fillRect(x, y, 1, 1);
+      ctx.fillStyle = `rgba(232,220,200,${0.015 + Math.random() * 0.025})`;
+      ctx.fillRect(x, y, 1.2, 1.2);
     }
 
-    // 双线金框
-    const m = Math.max(10, Math.floor(Math.min(pixelW, pixelH) * 0.045));
-    ctx.strokeStyle = '#c4a35a';
-    ctx.lineWidth = Math.max(3, m * 0.35);
-    ctx.strokeRect(m, m, pixelW - m * 2, pixelH - m * 2);
-    ctx.strokeStyle = '#8a7340';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(m + 8, m + 8, pixelW - (m + 8) * 2, pixelH - (m + 8) * 2);
+    // 双线金框：填充式宽线 + 半透明内晕，斜视时更顺滑
+    const m = Math.max(14, Math.floor(Math.min(pixelW, pixelH) * 0.05));
+    const outerT = Math.max(5, Math.round(m * 0.42));
+    const innerT = Math.max(3, Math.round(m * 0.22));
+    const inset = Math.max(10, Math.round(m * 0.55));
+
+    fillRectFrame(ctx, m, m, pixelW - m * 2, pixelH - m * 2, outerT, '#c4a35a');
+    ctx.globalAlpha = 0.55;
+    fillRectFrame(
+      ctx,
+      m + 1,
+      m + 1,
+      pixelW - (m + 1) * 2,
+      pixelH - (m + 1) * 2,
+      Math.max(2, Math.round(outerT * 0.45)),
+      '#e0c878'
+    );
+    ctx.globalAlpha = 1;
+    fillRectFrame(
+      ctx,
+      m + inset,
+      m + inset,
+      pixelW - (m + inset) * 2,
+      pixelH - (m + inset) * 2,
+      innerT,
+      '#8a7340'
+    );
 
     // 角部朱砂点缀
     const sealR = Math.min(pixelW, pixelH) * 0.045;
+    const sealX = pixelW - m - 18 - sealR;
+    const sealY = pixelH - m - 18 - sealR;
     ctx.fillStyle = '#b83b2e';
     ctx.globalAlpha = 0.85;
-    ctx.fillRect(pixelW - m - 18 - sealR, pixelH - m - 18 - sealR, sealR, sealR);
+    ctx.beginPath();
+    const rr = Math.max(2, sealR * 0.12);
+    ctx.moveTo(sealX + rr, sealY);
+    ctx.lineTo(sealX + sealR - rr, sealY);
+    ctx.quadraticCurveTo(sealX + sealR, sealY, sealX + sealR, sealY + rr);
+    ctx.lineTo(sealX + sealR, sealY + sealR - rr);
+    ctx.quadraticCurveTo(
+      sealX + sealR,
+      sealY + sealR,
+      sealX + sealR - rr,
+      sealY + sealR
+    );
+    ctx.lineTo(sealX + rr, sealY + sealR);
+    ctx.quadraticCurveTo(sealX, sealY + sealR, sealX, sealY + sealR - rr);
+    ctx.lineTo(sealX, sealY + rr);
+    ctx.quadraticCurveTo(sealX, sealY, sealX + rr, sealY);
+    ctx.closePath();
+    ctx.fill();
     ctx.globalAlpha = 1;
 
     const fontStack = '"ZCOOL XiaoWei", "Noto Serif SC", "Songti SC", serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#e8dcc8';
+
+    const drawGlyph = (
+      content: string,
+      x: number,
+      y: number,
+      font: string,
+      fill: string,
+      strokeW: number
+    ) => {
+      ctx.font = font;
+      // 软边阴影，减轻文字轮廓锯齿
+      ctx.save();
+      ctx.shadowColor = 'rgba(196,163,90,0.45)';
+      ctx.shadowBlur = Math.max(4, strokeW * 2.2);
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.fillStyle = fill;
+      ctx.fillText(content, x, y);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(196,163,90,0.28)';
+      ctx.lineWidth = strokeW;
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.strokeText(content, x, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(content, x, y);
+    };
 
     if (vertical) {
       const chars = [...text];
@@ -322,46 +423,38 @@ function createInscriptionTexture(
       const span = bottom - top;
       const fontSize = Math.min(
         pixelW * 0.42,
-        span / Math.max(chars.length, 1) * 0.85
+        (span / Math.max(chars.length, 1)) * 0.85
       );
-      ctx.font = `bold ${fontSize}px ${fontStack}`;
+      const font = `bold ${fontSize}px ${fontStack}`;
       chars.forEach((ch, i) => {
-        const y =
-          top +
-          (span * (i + 0.5)) / chars.length +
-          (chars.length === 1 ? 0 : 0);
-        // 金晕描边
-        ctx.strokeStyle = 'rgba(196,163,90,0.35)';
-        ctx.lineWidth = 2;
-        ctx.strokeText(ch, pixelW / 2, y);
-        ctx.fillStyle = '#f0e6d0';
-        ctx.fillText(ch, pixelW / 2, y);
+        const y = top + (span * (i + 0.5)) / chars.length;
+        drawGlyph(ch, pixelW / 2, y, font, '#f0e6d0', Math.max(2, fontSize * 0.04));
       });
+      ctx.shadowBlur = 0;
       ctx.fillStyle = '#a89880';
-      ctx.font = `${Math.max(14, pixelW * 0.11)}px ${fontStack}`;
-      // 出处横排于底部
+      ctx.font = `${Math.max(16, pixelW * 0.11)}px ${fontStack}`;
       ctx.fillText(source, pixelW / 2, pixelH - m - 22);
     } else {
       const fontSize = Math.min(pixelH * 0.38, (pixelW / text.length) * 0.85);
-      ctx.font = `bold ${fontSize}px ${fontStack}`;
-      ctx.strokeStyle = 'rgba(196,163,90,0.4)';
-      ctx.lineWidth = 2.5;
-      ctx.strokeText(text, pixelW / 2, pixelH * 0.46);
-      ctx.fillStyle = '#f0e6d0';
-      ctx.fillText(text, pixelW / 2, pixelH * 0.46);
-
+      drawGlyph(
+        text,
+        pixelW / 2,
+        pixelH * 0.46,
+        `bold ${fontSize}px ${fontStack}`,
+        '#f0e6d0',
+        Math.max(2.5, fontSize * 0.035)
+      );
+      ctx.shadowBlur = 0;
       ctx.fillStyle = '#a89880';
-      ctx.font = `${Math.max(16, pixelH * 0.12)}px ${fontStack}`;
+      ctx.font = `${Math.max(18, pixelH * 0.12)}px ${fontStack}`;
       ctx.fillText(source, pixelW / 2, pixelH * 0.78);
     }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
+  return configureUiTexture(tex, anisotropy);
 }
 
 /** 墙裙漆面：深褐朱韵 */
@@ -644,8 +737,10 @@ class MuseumScene {
   private initCamera(): void {
     if (!this.container) return;
     const { offsetWidth, offsetHeight } = this.container;
+    // 移动端竖屏 + UI 遮挡，加大 FOV 便于整器入画
+    const fov = this.isMobile ? 58 : 48;
     this.camera = new THREE.PerspectiveCamera(
-      48,
+      fov,
       offsetWidth / offsetHeight,
       0.1,
       120
@@ -656,12 +751,12 @@ class MuseumScene {
   private initRenderer(): void {
     if (!this.container) return;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isMobile,
+      antialias: true,
       alpha: true,
       powerPreference: 'high-performance',
     });
     this.renderer.setClearColor(0x000000, 0);
-    const maxDpr = this.isMobile ? 1.5 : 2;
+    const maxDpr = 2;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     const { offsetWidth, offsetHeight } = this.container;
     this.renderer.setSize(offsetWidth, offsetHeight);
@@ -835,6 +930,9 @@ class MuseumScene {
         )
       : WALL_INSCRIPTIONS;
 
+    const maxAniso = this.renderer?.capabilities.getMaxAnisotropy() ?? 8;
+    const aniso = Math.min(this.isMobile ? 8 : 16, maxAniso);
+
     list.forEach((item) => {
       const pose = wallPose[item.wall];
       const group = new THREE.Group();
@@ -842,20 +940,22 @@ class MuseumScene {
       group.rotation.y = pose.rotY;
       group.name = `inscription-${item.text}`;
 
-      const px = this.isMobile ? 512 : 1024;
+      // 提高贴图像素密度，减轻文字/框线锯齿
+      const px = this.isMobile ? 1024 : 2048;
       const py = item.vertical
         ? this.isMobile
-          ? 768
-          : 1280
+          ? 1400
+          : 2048
         : this.isMobile
-          ? 320
-          : 512;
+          ? 560
+          : 900;
       const tex = createInscriptionTexture(
         item.text,
         item.source,
         item.vertical,
-        item.vertical ? Math.floor(px * 0.45) : px,
-        item.vertical ? py : Math.floor(py * 0.7)
+        item.vertical ? Math.floor(px * 0.5) : px,
+        item.vertical ? py : Math.floor(py * 0.72),
+        aniso
       );
 
       const faceMat = new THREE.MeshStandardMaterial({
@@ -888,15 +988,15 @@ class MuseumScene {
       face.position.set(item.localX, item.y, 0.068);
       group.add(face);
 
-      // 金框外缘
-      const frameT = 0.035;
-      const fw = item.width + 0.04;
-      const fh = item.height + 0.04;
+      // 金框外缘：略加厚，减轻无 MSAA / 远距时细条闪烁
+      const frameT = 0.048;
+      const fw = item.width + 0.05;
+      const fh = item.height + 0.05;
       const frameParts: Array<[number, number, number, number, number]> = [
-        [fw, frameT, 0.02, 0, fh / 2 - frameT / 2],
-        [fw, frameT, 0.02, 0, -fh / 2 + frameT / 2],
-        [frameT, fh, 0.02, -fw / 2 + frameT / 2, 0],
-        [frameT, fh, 0.02, fw / 2 - frameT / 2, 0],
+        [fw, frameT, 0.024, 0, fh / 2 - frameT / 2],
+        [fw, frameT, 0.024, 0, -fh / 2 + frameT / 2],
+        [frameT, fh, 0.024, -fw / 2 + frameT / 2, 0],
+        [frameT, fh, 0.024, fw / 2 - frameT / 2, 0],
       ];
       frameParts.forEach(([bx, by, bz, ox, oy]) => {
         const bar = new THREE.Mesh(
@@ -1290,23 +1390,23 @@ class MuseumScene {
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
     if (ctx) {
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.fillStyle = '#6e241c';
       ctx.fillRect(0, 0, 256, 256);
-      ctx.strokeStyle = '#c4a35a';
-      ctx.lineWidth = 10;
-      ctx.strokeRect(18, 18, 220, 220);
-      ctx.strokeStyle = '#d4b56a';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(32, 32, 192, 192);
+      fillRectFrame(ctx, 18, 18, 220, 220, 10, '#c4a35a');
+      fillRectFrame(ctx, 32, 32, 192, 192, 4, '#d4b56a');
       ctx.fillStyle = '#e8dcc8';
       ctx.font = 'bold 140px "ZCOOL XiaoWei", "Noto Serif SC", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 6;
       ctx.fillText('古', 128, 138);
+      ctx.shadowBlur = 0;
     }
     const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    configureUiTexture(tex, 8);
 
     const body = new THREE.Mesh(
       new THREE.BoxGeometry(0.52, 0.06, 0.52),
@@ -1714,13 +1814,8 @@ class MuseumScene {
     unit.modelLoaded = true;
     this.syncExhibitShadows(unit);
     this.syncHotspotVisibility();
-    // 若正在聚焦该展品，按真实尺寸轻推相机（避免占位体机位偏差）
-    if (
-      unit.id === this.selectedId &&
-      this.detailMode &&
-      !this.roaming &&
-      !this.cameraAnimating
-    ) {
+    // 聚焦中时按真实尺寸重算机位（animateCameraTo 会打断旧 tween）
+    if (unit.id === this.selectedId && this.detailMode && !this.roaming) {
       void this.animateCameraTo(unit.focusPos, unit.lookAt, 700);
     }
   }
@@ -1755,7 +1850,11 @@ class MuseumScene {
       model.position.y = MODEL_FLOAT_Y;
       model.rotation.y = Math.atan2(pos.x, pos.z) + Math.PI;
       const placeholder = this.createPlaceholderModel(artifact, index);
-      this.fitModelToDisplay(placeholder, DEFAULT_DISPLAY_HEIGHT);
+      // 占位高度与最终展陈一致，避免 focusOnInit 按过小包围盒取近景
+      this.fitModelToDisplay(
+        placeholder,
+        artifact.displayHeight ?? DEFAULT_DISPLAY_HEIGHT
+      );
       model.add(placeholder);
       unitGroup.add(model);
 
@@ -1947,24 +2046,33 @@ class MuseumScene {
     const center = box.getCenter(new THREE.Vector3());
 
     if (!Number.isFinite(size.y) || size.y < 0.01) {
+      const fallbackDist = this.isMobile ? 4.4 : 2.8;
       const inward = new THREE.Vector3(-exhibitPos.x, 0, -exhibitPos.z)
         .normalize()
-        .multiplyScalar(2.8);
-      if (inward.lengthSq() < 0.01) inward.set(0, 0, 2.8);
+        .multiplyScalar(fallbackDist);
+      if (inward.lengthSq() < 0.01) inward.set(0, 0, fallbackDist);
       return {
         focusPos: exhibitPos.clone().add(inward).setY(1.6),
         lookAt: exhibitPos.clone().setY(0.9),
-        roamPos: exhibitPos.clone().add(inward.multiplyScalar(0.85)).setY(1.62),
+        roamPos: exhibitPos
+          .clone()
+          .add(inward.multiplyScalar(0.85))
+          .setY(1.62),
       };
     }
 
-    const fov = ((this.camera?.fov ?? 48) * Math.PI) / 180;
+    const fov =
+      ((this.camera?.fov ?? (this.isMobile ? 58 : 48)) * Math.PI) / 180;
     const aspect = this.camera?.aspect ?? 1.4;
     const halfH = Math.max(size.y, 0.2) * 0.5;
     const halfW = Math.max(size.x, size.z, 0.2) * 0.5;
-    const distByH = halfH / Math.tan(fov / 2);
-    const distByW = halfW / Math.tan(fov / 2) / Math.max(aspect, 0.5);
-    const dist = Math.max(distByH, distByW) * margin;
+    // 移动端顶栏+底栏约占竖向空间，按可用舞台高度放大取景距离
+    const vFit = this.isMobile ? 0.44 : 1;
+    const distByH = halfH / vFit / Math.tan(fov / 2);
+    const distByW =
+      halfW / Math.tan(fov / 2) / Math.max(aspect, this.isMobile ? 0.4 : 0.5);
+    const effectiveMargin = this.isMobile ? margin * 1.4 : margin;
+    const dist = Math.max(distByH, distByW) * effectiveMargin;
 
     const inward = new THREE.Vector3(-exhibitPos.x, 0, -exhibitPos.z);
     if (inward.lengthSq() < 0.0001) {
@@ -1974,8 +2082,12 @@ class MuseumScene {
     }
 
     const lookAt = center.clone();
+    // 底栏更重：略压注视点，让主体落在顶栏与底栏之间的舞台区
+    if (this.isMobile) {
+      lookAt.y -= size.y * 0.07;
+    }
     const focusPos = center.clone().add(inward.clone().multiplyScalar(dist));
-    focusPos.y = center.y + size.y * 0.12;
+    focusPos.y = center.y + size.y * (this.isMobile ? 0.25 : 0.12);
 
     const roamPos = center
       .clone()
