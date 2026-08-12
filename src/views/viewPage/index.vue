@@ -407,20 +407,27 @@
             </section>
           </div>
 
-          <div class="flex gap-2 border-t border-gold/15 bg-ink/40 px-3 py-3">
+          <div class="flex flex-wrap gap-2 border-t border-gold/15 bg-ink/40 px-3 py-3">
             <button
               type="button"
-              class="flex-1 cursor-pointer border border-gold/30 bg-transparent px-2 py-2.5 text-xs tracking-[0.15em] text-mist transition-all duration-300 hover:border-gold hover:text-gold"
+              class="min-w-[30%] flex-1 cursor-pointer border border-gold/30 bg-transparent px-2 py-2.5 text-xs tracking-[0.15em] text-mist transition-all duration-300 hover:border-gold hover:text-gold"
               @click="onListen"
             >
               {{ t('hall.listen') }}
             </button>
             <button
               type="button"
-              class="flex-1 cursor-pointer border border-cinnabar/55 bg-cinnabar/20 px-2 py-2.5 text-xs tracking-[0.15em] text-paper transition-all duration-300 hover:border-cinnabar-soft hover:bg-cinnabar/30"
+              class="min-w-[30%] flex-1 cursor-pointer border border-cinnabar/55 bg-cinnabar/20 px-2 py-2.5 text-xs tracking-[0.15em] text-paper transition-all duration-300 hover:border-cinnabar-soft hover:bg-cinnabar/30"
               @click="onCollect"
             >
               {{ collected ? t('hall.collected') : t('hall.collect') }}
+            </button>
+            <button
+              type="button"
+              class="min-w-[30%] flex-1 cursor-pointer border border-gold/40 bg-gold/10 px-2 py-2.5 text-xs tracking-[0.15em] text-gold transition-all duration-300 hover:border-gold hover:bg-gold/20"
+              @click="onExportModelImage"
+            >
+              {{ t('hall.exportImage') }}
             </button>
           </div>
         </div>
@@ -463,5 +470,6 @@ const {
   toggleRoaming,
   onListen,
   onCollect,
+  onExportModelImage,
 } = useMuseumHall({ canvasSelector: '#museum-canvas' });
 </script>

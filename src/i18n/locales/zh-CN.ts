@@ -52,6 +52,7 @@ export default {
     collect: '加入图鉴收藏',
     collected: '已入图鉴',
     collectShort: '加入图鉴',
+    exportImage: '导出图片',
     closeAnno: '关闭标注',
     category: '分类',
     collapse: '收起',
@@ -71,6 +72,9 @@ export default {
     collected: '已加入图鉴收藏',
     uncollected: '已移出图鉴收藏',
     initFailed: '三维展厅初始化失败',
+    exportNeedSelect: '请先选中一件文物',
+    exportSuccess: '已导出 {name}',
+    exportFailed: '模型图片导出失败',
   },
   lang: {
     zh: '中',

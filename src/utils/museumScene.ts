@@ -523,6 +523,66 @@ interface ExhibitUnit {
   modelLoaded: boolean;
 }
 
+/** 裁掉透明边缘，得到仅含物体的 PNG canvas */
+function cropCanvasToOpaqueBounds(
+  source: HTMLCanvasElement,
+  padding = 8
+): HTMLCanvasElement {
+  const w = source.width;
+  const h = source.height;
+  const read = document.createElement('canvas');
+  read.width = w;
+  read.height = h;
+  const readCtx = read.getContext('2d');
+  if (!readCtx) return source;
+  readCtx.drawImage(source, 0, 0);
+  const { data } = readCtx.getImageData(0, 0, w, h);
+
+  let minX = w;
+  let minY = h;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 8) {
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) return source;
+
+  minX = Math.max(0, minX - padding);
+  minY = Math.max(0, minY - padding);
+  maxX = Math.min(w - 1, maxX + padding);
+  maxY = Math.min(h - 1, maxY + padding);
+
+  const cw = maxX - minX + 1;
+  const ch = maxY - minY + 1;
+  const out = document.createElement('canvas');
+  out.width = cw;
+  out.height = ch;
+  const outCtx = out.getContext('2d');
+  if (!outCtx) return source;
+  outCtx.drawImage(source, minX, minY, cw, ch, 0, 0, cw, ch);
+  return out;
+}
+
+function downloadCanvasPng(canvas: HTMLCanvasElement, filename: string): void {
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
+
 /** 有限并发执行异步任务 */
 async function runPool<T>(
   items: T[],
@@ -2329,6 +2389,111 @@ class MuseumScene {
 
   setSelected(id: string): void {
     this.applySelectionGlow(id);
+  }
+
+  /**
+   * 临时：导出选中文物模型为透明底 PNG（仅物体，无背景）
+   * 文件名：model-{fileIndex}.png
+   */
+  exportModelAsPng(artifactId: string, fileIndex: number): boolean {
+    const unit = this.exhibits.get(artifactId);
+    if (!unit || !this.renderer || !this.scene || !this.camera) {
+      return false;
+    }
+
+    const renderer = this.renderer;
+    const scene = this.scene;
+    const mainCamera = this.camera;
+
+    const prevBackground = scene.background;
+    const prevFog = scene.fog;
+    const prevClearAlpha = renderer.getClearAlpha();
+    const prevClearColor = new THREE.Color();
+    renderer.getClearColor(prevClearColor);
+
+    const visibilityBackup = new Map<THREE.Object3D, boolean>();
+    scene.traverse((obj) => {
+      visibilityBackup.set(obj, obj.visible);
+    });
+
+    const hotspotParent = unit.hotspotRoot.parent;
+    if (hotspotParent) {
+      hotspotParent.remove(unit.hotspotRoot);
+    }
+
+    try {
+      scene.traverse((obj) => {
+        if (obj !== scene) obj.visible = false;
+      });
+
+      scene.traverse((obj) => {
+        if ((obj as THREE.Light).isLight) {
+          let p: THREE.Object3D | null = obj;
+          while (p) {
+            p.visible = true;
+            p = p.parent;
+          }
+        }
+      });
+
+      let ancestor: THREE.Object3D | null = unit.model;
+      while (ancestor) {
+        ancestor.visible = true;
+        ancestor = ancestor.parent;
+      }
+      unit.model.traverse((obj) => {
+        obj.visible = true;
+      });
+
+      scene.background = null;
+      scene.fog = null;
+      renderer.setClearColor(0x000000, 0);
+
+      unit.model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(unit.model);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      if (
+        !Number.isFinite(size.x) ||
+        !Number.isFinite(size.y) ||
+        size.lengthSq() < 1e-6
+      ) {
+        return false;
+      }
+
+      const aspect =
+        renderer.domElement.width / Math.max(renderer.domElement.height, 1);
+      const exportCam = new THREE.PerspectiveCamera(40, aspect, 0.01, 200);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.2);
+      const fovRad = (exportCam.fov * Math.PI) / 180;
+      const dist =
+        ((maxDim * 0.5) / Math.tan(fovRad / 2)) *
+        (1.45 / Math.min(aspect, 1.2));
+      exportCam.position.set(
+        center.x + dist * 0.55,
+        center.y + dist * 0.22,
+        center.z + dist * 0.78
+      );
+      exportCam.lookAt(center);
+      exportCam.updateProjectionMatrix();
+
+      renderer.render(scene, exportCam);
+      const cropped = cropCanvasToOpaqueBounds(renderer.domElement);
+      downloadCanvasPng(cropped, `model-${fileIndex}.png`);
+      return true;
+    } finally {
+      if (hotspotParent) {
+        hotspotParent.add(unit.hotspotRoot);
+      }
+
+      visibilityBackup.forEach((visible, obj) => {
+        obj.visible = visible;
+      });
+      scene.background = prevBackground;
+      scene.fog = prevFog;
+      renderer.setClearColor(prevClearColor, prevClearAlpha);
+      renderer.render(scene, mainCamera);
+    }
   }
 
   private wait(ms: number): Promise<void> {

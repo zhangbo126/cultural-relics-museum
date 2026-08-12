@@ -52,6 +52,7 @@ export default {
     collect: 'Add to Atlas',
     collected: 'In Atlas',
     collectShort: 'Add to Atlas',
+    exportImage: 'Export PNG',
     closeAnno: 'Close annotation',
     category: 'Filter',
     collapse: 'Close',
@@ -71,6 +72,9 @@ export default {
     collected: 'Added to atlas',
     uncollected: 'Removed from atlas',
     initFailed: 'Failed to initialize the 3D hall',
+    exportNeedSelect: 'Please select a relic first',
+    exportSuccess: 'Exported {name}',
+    exportFailed: 'Failed to export model image',
   },
   lang: {
     zh: '中',

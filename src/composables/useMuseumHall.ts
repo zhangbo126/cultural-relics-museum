@@ -255,6 +255,28 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
     );
   };
 
+  /** 临时：导出当前选中模型为透明底 PNG（model-{序号}.png） */
+  const onExportModelImage = () => {
+    if (!museumScene || !currentId.value) {
+      ElMessage.warning(t('msg.exportNeedSelect'));
+      return;
+    }
+    const index = ARTIFACTS.findIndex((item) => item.id === currentId.value);
+    if (index < 0) {
+      ElMessage.warning(t('msg.exportNeedSelect'));
+      return;
+    }
+    const fileIndex = index + 1;
+    const ok = museumScene.exportModelAsPng(currentId.value, fileIndex);
+    if (ok) {
+      ElMessage.success(
+        t('msg.exportSuccess', { name: `model-${fileIndex}.png` })
+      );
+    } else {
+      ElMessage.error(t('msg.exportFailed'));
+    }
+  };
+
   watch(currentId, (id) => {
     if (id) museumScene?.setSelected(id);
   });
@@ -359,5 +381,6 @@ export function useMuseumHall(options: UseMuseumHallOptions = {}) {
     toggleRoaming,
     onListen,
     onCollect,
+    onExportModelImage,
   };
 }
