@@ -16,6 +16,7 @@ import {
   SLIDE_DURATION,
   START_INVULN,
   TRACK_END,
+  WARMUP_Z,
   isLaneOnly,
   obstaclesPerSegment,
   pickObstacleKind,
@@ -98,6 +99,7 @@ export default class OfficeRunnerScene {
   private lastHitLabel = '';
   private camBlend = 0;
   private flash = 0;
+  private playTime = 0;
   private look = new THREE.Vector3();
   private camIdle = new THREE.Vector3();
   private camPlay = new THREE.Vector3();
@@ -137,6 +139,7 @@ export default class OfficeRunnerScene {
     if (this.phase === 'playing') return;
     if (this.phase !== 'idle') this.resetRun(false);
     this.phase = 'playing';
+    this.playTime = 0;
     this.invuln = START_INVULN;
     this.camBlend = 0;
     this.emitHud(true);
@@ -145,6 +148,7 @@ export default class OfficeRunnerScene {
   retry(): void {
     this.resetRun(false);
     this.phase = 'playing';
+    this.playTime = 0;
     this.invuln = START_INVULN;
     this.camBlend = 0;
     this.emitHud(true);
@@ -270,6 +274,7 @@ export default class OfficeRunnerScene {
     this.invuln = 0;
     this.lastHitLabel = '';
     this.flash = 0;
+    this.playTime = 0;
     this.camBlend = keepIdle ? 0 : 1;
     this.phase = 'idle';
     this.clearObstacles();
@@ -320,7 +325,7 @@ export default class OfficeRunnerScene {
 
     kinds.forEach((kind, i) => {
       let lane = lanes[i] ?? 1;
-      if (z0 < 80 && lane === 1 && isLaneOnly(kind)) {
+      if (z0 < 90 && lane === 1) {
         lane = Math.random() < 0.5 ? 0 : 2;
       }
       const z = z0 + 5 + i * 6 + Math.random() * 2;
@@ -435,6 +440,8 @@ export default class OfficeRunnerScene {
 
   private checkHits(): void {
     if (this.invuln > 0 || !this.player) return;
+    if (this.playTime < START_INVULN) return;
+    if (this.distance < WARMUP_Z) return;
     const px = this.player.position.x;
     const pz = this.distance;
     const pTop = this.playerY + (this.sliding > 0 ? 0.75 : 1.45);
@@ -505,6 +512,7 @@ export default class OfficeRunnerScene {
         Math.pow(progress, 0.85)
       );
       this.distance += this.speed * dt;
+      this.playTime += dt;
       this.recycleWorld();
       if (this.distance >= TRACK_END && this.phase === 'playing') {
         this.distance = TRACK_END;
