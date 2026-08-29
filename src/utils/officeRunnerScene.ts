@@ -202,11 +202,18 @@ export default class OfficeRunnerScene {
 
   private initRenderer(): void {
     if (!this.container) return;
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        antialias: !this.isMobile,
+        alpha: false,
+        powerPreference: this.isMobile ? 'low-power' : 'high-performance',
+        failIfMajorPerformanceCaveat: false,
+      });
+    } catch (err) {
+      console.error(err);
+      this.renderer = null;
+      return;
+    }
     this.renderer.setClearColor(0x8ecfff, 1);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     const { offsetWidth, offsetHeight } = this.container;
@@ -214,6 +221,8 @@ export default class OfficeRunnerScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
     this.renderer.domElement.style.touchAction = 'none';
     this.container.appendChild(this.renderer.domElement);
   }

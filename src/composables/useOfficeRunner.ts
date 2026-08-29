@@ -17,6 +17,7 @@ export function useOfficeRunner(canvasSelector = '#runner-canvas') {
   const distanceLeft = ref(0);
   const lastHitLabel = ref('');
   const ready = ref(false);
+  const hasWebGL = ref(true);
 
   let scene: OfficeRunnerScene | null = null;
   let pointerId: number | null = null;
@@ -123,6 +124,7 @@ export function useOfficeRunner(canvasSelector = '#runner-canvas') {
       scene = new OfficeRunnerScene(canvasSelector);
       scene.onHud = applyHud;
       scene.init();
+      hasWebGL.value = scene.renderer != null;
       const el = document.querySelector(canvasSelector);
       if (el instanceof HTMLElement) bindInput(el);
       ready.value = true;
@@ -148,6 +150,7 @@ export function useOfficeRunner(canvasSelector = '#runner-canvas') {
     distanceLeft,
     lastHitLabel,
     ready,
+    hasWebGL,
     startGame,
     retryGame,
   };

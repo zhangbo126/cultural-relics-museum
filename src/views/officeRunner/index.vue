@@ -55,59 +55,68 @@
       </p>
     </div>
 
-    <!-- 开始页 -->
+    <!-- 开始页：上下留文案，中间透出 3D 街道 -->
     <div
       v-if="phase === 'idle'"
-      class="absolute inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-sky-950/55 via-orange-900/25 to-transparent px-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)]"
+      class="absolute inset-0 z-30 flex flex-col justify-between"
     >
-      <div class="text-center">
+      <div
+        class="bg-gradient-to-b from-slate-950/85 via-slate-950/40 to-transparent px-6 pb-10 pt-[calc(env(safe-area-inset-top)+1.5rem)] text-center"
+      >
         <p
-          class="inline-block rounded-full bg-white/80 px-3 py-1 text-[11px] tracking-[0.35em] text-orange-600"
+          class="inline-block rounded-full bg-white/90 px-3 py-1 text-[11px] tracking-[0.35em] text-orange-600"
         >
           COMMUTE RUSH
         </p>
         <h1
-          class="mt-4 font-display text-[42px] leading-tight tracking-wide text-white drop-shadow-[0_4px_0_rgba(234,88,12,0.85)]"
+          class="mt-4 font-display text-[42px] leading-tight tracking-wide text-white drop-shadow-[0_4px_0_#ea580c,0_10px_24px_rgba(0,0,0,0.45)]"
         >
           疯狂的打工人
         </h1>
-        <p class="mt-3 text-sm leading-6 text-white/90">
+        <p class="mt-3 text-sm leading-6 text-white/95 drop-shadow">
           早八将至，从家冲到公司。路上全是生活的障碍：
           <br />
           交警、城管、红灯车、小朋友、老人家、外卖骑手、出租车
         </p>
+        <p v-if="!hasWebGL" class="mt-3 text-xs text-amber-200">
+          当前环境无法创建 WebGL 画布，玩法仍可运行；请用手机查看卡通 3D 画面
+        </p>
       </div>
 
-      <div class="mx-auto w-full max-w-sm">
-        <button
-          type="button"
-          class="w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 py-3.5 text-lg font-semibold tracking-widest text-white shadow-[0_10px_0_#c2410c] active:translate-y-1 active:shadow-[0_6px_0_#c2410c]"
-          @click="startGame"
-        >
-          开始上班
-        </button>
-        <div
-          class="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] leading-5 text-white/90"
-        >
-          <p class="rounded-2xl bg-slate-900/35 px-2 py-2 backdrop-blur-sm">
-            左右滑
-            <br />
-            换车道
-          </p>
-          <p class="rounded-2xl bg-slate-900/35 px-2 py-2 backdrop-blur-sm">
-            上滑
-            <br />
-            跳跃
-          </p>
-          <p class="rounded-2xl bg-slate-900/35 px-2 py-2 backdrop-blur-sm">
-            下滑
-            <br />
-            俯冲
+      <div
+        class="bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-6 pt-10 pb-[calc(env(safe-area-inset-bottom)+2rem)]"
+      >
+        <div class="mx-auto w-full max-w-sm">
+          <button
+            type="button"
+            class="w-full rounded-full bg-gradient-to-r from-orange-500 to-amber-400 py-3.5 text-lg font-semibold tracking-widest text-white shadow-[0_10px_0_#c2410c] active:translate-y-1 active:shadow-[0_6px_0_#c2410c]"
+            @click="startGame"
+          >
+            开始上班
+          </button>
+          <div
+            class="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] leading-5 text-white/90"
+          >
+            <p class="rounded-2xl bg-slate-900/55 px-2 py-2 backdrop-blur-sm">
+              左右滑
+              <br />
+              换车道
+            </p>
+            <p class="rounded-2xl bg-slate-900/55 px-2 py-2 backdrop-blur-sm">
+              上滑
+              <br />
+              跳跃
+            </p>
+            <p class="rounded-2xl bg-slate-900/55 px-2 py-2 backdrop-blur-sm">
+              下滑
+              <br />
+              俯冲
+            </p>
+          </div>
+          <p class="mt-3 text-center text-xs text-white/85">
+            累计碰到两次障碍物即判定迟到失败 · 越靠近公司障碍越多
           </p>
         </div>
-        <p class="mt-3 text-center text-xs text-white/80">
-          累计碰到两次障碍物即判定迟到失败 · 越靠近公司障碍越多
-        </p>
       </div>
     </div>
 
@@ -153,6 +162,7 @@ const {
   progress,
   distanceLeft,
   lastHitLabel,
+  hasWebGL,
   startGame,
   retryGame,
 } = useOfficeRunner('#runner-canvas');
