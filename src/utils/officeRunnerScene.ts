@@ -14,6 +14,7 @@ import {
   PLAYER_RADIUS,
   SEG_LEN,
   SLIDE_DURATION,
+  START_INVULN,
   TRACK_END,
   isLaneOnly,
   obstaclesPerSegment,
@@ -136,6 +137,7 @@ export default class OfficeRunnerScene {
     if (this.phase === 'playing') return;
     if (this.phase !== 'idle') this.resetRun(false);
     this.phase = 'playing';
+    this.invuln = START_INVULN;
     this.camBlend = 0;
     this.emitHud(true);
   }
@@ -143,6 +145,7 @@ export default class OfficeRunnerScene {
   retry(): void {
     this.resetRun(false);
     this.phase = 'playing';
+    this.invuln = START_INVULN;
     this.camBlend = 0;
     this.emitHud(true);
   }
@@ -316,7 +319,10 @@ export default class OfficeRunnerScene {
     if (allLane) kinds[2] = 'kid';
 
     kinds.forEach((kind, i) => {
-      const lane = lanes[i] ?? 1;
+      let lane = lanes[i] ?? 1;
+      if (z0 < 80 && lane === 1 && isLaneOnly(kind)) {
+        lane = Math.random() < 0.5 ? 0 : 2;
+      }
       const z = z0 + 5 + i * 6 + Math.random() * 2;
       if (z > TRACK_END - 8) return;
       const group = createObstacleModel(assets, kind);
@@ -500,7 +506,6 @@ export default class OfficeRunnerScene {
       );
       this.distance += this.speed * dt;
       this.recycleWorld();
-      this.checkHits();
       if (this.distance >= TRACK_END && this.phase === 'playing') {
         this.distance = TRACK_END;
         this.phase = 'won';
@@ -508,6 +513,9 @@ export default class OfficeRunnerScene {
       }
     }
     this.syncPlayer(dt);
+    if (this.phase === 'playing') {
+      this.checkHits();
+    }
     if (this.skyRig) this.skyRig.position.z = this.distance;
     this.updateCamera(dt);
     if (this.renderer && this.scene && this.camera) {

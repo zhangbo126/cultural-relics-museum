@@ -13,7 +13,8 @@ export const SLIDE_DURATION = 0.52;
 export const HIT_INVULN = 1.2;
 export const LANE_SWITCH_TIME = 0.16;
 export const PLAYER_RADIUS = 0.42;
-export const WARMUP_Z = 22;
+export const WARMUP_Z = 48;
+export const START_INVULN = 1.6;
 
 export type GamePhase = 'idle' | 'playing' | 'failed' | 'won';
 
