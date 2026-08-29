@@ -31,6 +31,11 @@ const routes: Array<RouteRecordRaw> = [
     ],
   },
   {
+    path: '/game',
+    name: 'officeRunner',
+    component: () => import('@/views/officeRunner/index.vue'),
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: (to) => ({
       path: getDeviceHomePath(),
